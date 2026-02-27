@@ -1,0 +1,3142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Question Entry Form</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+
+<style>
+/* ─── Reset ─── */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:#f0f2f5;min-height:100vh;padding:20px}
+.container{max-width:800px;margin:0 auto}
+h1{text-align:center;color:#1a1d23;margin-bottom:6px;font-size:1.6rem;font-weight:700;letter-spacing:-.02em}
+
+/* ─── Cards ─── */
+.card{background:#fff;border-radius:14px;padding:24px;box-shadow:0 1px 3px rgba(0,0,0,.04),0 4px 16px rgba(0,0,0,.06);margin-bottom:16px;border:1px solid rgba(0,0,0,.04)}
+.card h2{font-size:.92rem;color:#555b66;margin-bottom:16px;border-bottom:2px solid #eef0f3;padding-bottom:8px;font-weight:600}
+
+/* ─── Form base ─── */
+.form-group{margin-bottom:14px}
+label{display:block;font-size:.82rem;font-weight:600;color:#555b66;margin-bottom:5px}
+.req{color:#ef4444;margin-left:2px}
+input[type="text"]{width:100%;padding:10px 14px;border:1.5px solid #e2e5ea;border-radius:10px;font-size:.9rem;color:#1a1d23;outline:none;font-family:'DM Sans',sans-serif;transition:border-color .2s,box-shadow .2s}
+input[type="text"]:focus{border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.1)}
+input.error{border-color:#ef4444!important;background:#fef2f2}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.options-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* ─── Rich field wrapper (what user sees on form) ─── */
+.rich-field{
+  border:1.5px solid #e2e5ea;border-radius:10px;overflow:hidden;
+  background:#fff;transition:border-color .2s,box-shadow .2s;
+}
+.rich-field.focused{border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.1)}
+.rich-field.error{border-color:#ef4444;background:#fef2f2}
+.rich-field.has-rich{border-color:#c4b5fd;background:#faf8ff}
+
+/* The rendered preview of rich content */
+.rich-field-preview{
+  padding:10px 14px;font-size:.92rem;color:#1a1d23;line-height:1.7;
+  min-height:42px;cursor:pointer;
+}
+.rich-field-preview:empty::before{content:attr(data-placeholder);color:#a0a6b1;font-size:.9rem}
+
+/* Math chips inside preview */
+.math-chip{
+  display:inline-flex;align-items:center;
+  background:#ede9fe;border-radius:5px;
+  padding:0 5px;margin:0 1px;vertical-align:middle;
+  font-size:.9em;
+  cursor:default;
+}
+.math-chip .katex{font-size:.88em}
+
+/* Image block in preview */
+.preview-img-block{
+  display:block;margin:8px 0;text-align:center;
+}
+.preview-img-block img{
+  max-width:100%;max-height:200px;border-radius:8px;
+  border:1px solid #e2e5ea;object-fit:contain;
+}
+.preview-img-cap{font-size:.72rem;color:#818794;margin-top:3px}
+
+/* Open editor button */
+.rich-open-btn{
+  display:flex;align-items:center;gap:6px;padding:7px 14px;
+  background:#f8f9fb;border-top:1px solid #eef0f3;
+  font-size:.75rem;font-weight:600;color:#6366f1;cursor:pointer;
+  transition:background .15s;border:none;width:100%;font-family:'DM Sans',sans-serif;
+}
+.rich-open-btn:hover{background:#f0eeff}
+.rich-open-btn svg{flex-shrink:0}
+
+/* ─── Option items ─── */
+.option-item{background:#f8f9fb;border-radius:10px;border:1.5px solid #e2e5ea;overflow:hidden;transition:border-color .2s}
+.option-item.error{border-color:#ef4444;background:#fef2f2}
+.option-header{display:flex;align-items:center;gap:8px;padding:8px 10px 0}
+.option-label{font-weight:700;color:#6366f1;font-size:.85rem;font-family:'JetBrains Mono',monospace}
+.option-rich-field{background:transparent;border:none;box-shadow:none}
+.option-rich-field .rich-open-btn{background:transparent;border-top:1px solid #e2e5ea}
+.option-rich-field.has-rich{background:transparent}
+
+/* ─── Toggles ─── */
+.toggle-row{display:flex;gap:8px;flex-wrap:wrap}
+.toggle-btn{flex:1;min-width:80px;padding:9px 6px;border:1.5px solid #e2e5ea;border-radius:10px;background:#fff;cursor:pointer;font-size:.82rem;font-weight:600;color:#555b66;transition:all .18s;text-align:center;font-family:'DM Sans',sans-serif;line-height:1.3}
+.toggle-btn .key-label{display:block;font-size:.65rem;color:#a0a6b1;font-weight:400;margin-top:2px;font-family:'JetBrains Mono',monospace}
+.toggle-btn:hover{border-color:#6366f1;color:#6366f1;background:#f5f3ff}
+.toggle-btn.et.selected{background:#6366f1;color:#fff;border-color:#6366f1;box-shadow:0 2px 8px rgba(99,102,241,.25)}
+.toggle-btn.et.selected .key-label{color:#c7d2fe}
+.toggle-btn.ca.selected{background:#6366f1;color:#fff;border-color:#6366f1}
+.toggle-btn.easy.selected{background:#22c55e;color:#fff;border-color:#22c55e}
+.toggle-btn.medium.selected{background:#f59e0b;color:#fff;border-color:#f59e0b}
+.toggle-btn.hard.selected{background:#ef4444;color:#fff;border-color:#ef4444}
+.toggle-row.error .toggle-btn{border-color:#fecaca;background:#fef2f2}
+.toggle-row.error .toggle-btn.selected{border-color:inherit;background:inherit}
+
+/* ─── Buttons ─── */
+.btn-row{display:flex;gap:10px;margin-top:4px}
+.btn{padding:11px 20px;border:none;border-radius:10px;cursor:pointer;font-size:.9rem;font-weight:600;transition:all .2s;font-family:'DM Sans',sans-serif}
+.btn-add{background:#6366f1;color:#fff;flex:1}
+.btn-add:hover{background:#4f46e5}
+.btn-clear{background:#eef0f3;color:#555b66}
+.btn-clear:hover{background:#dfe2e8}
+
+
+/* ─── Queue ─── */
+.queue-item{display:flex;justify-content:space-between;align-items:center;background:#f8f9fb;border:1.5px solid #e2e5ea;border-radius:10px;padding:10px 14px;margin-bottom:8px}
+.queue-item:hover{border-color:#c7c9d0}
+.queue-item-text{font-size:.85rem;color:#1a1d23;flex:1}
+.queue-item-meta{font-size:.75rem;color:#818794;margin-top:2px}
+.remove-btn{background:none;border:none;color:#ef4444;cursor:pointer;font-size:1.1rem;padding:2px 8px;border-radius:6px}
+.remove-btn:hover{background:#fef2f2}
+.count-badge{background:#6366f1;color:#fff;border-radius:20px;padding:2px 10px;font-size:.8rem;font-weight:700;margin-left:6px}
+.empty-state{text-align:center;color:#a0a6b1;padding:20px;font-size:.85rem}
+
+/* ─── Chips ─── */
+.chip{display:inline-flex;align-items:center;padding:2px 9px;border-radius:6px;font-size:.68rem;font-weight:600;white-space:nowrap}
+.chip-et{background:#ede9fe;color:#6d28d9}.chip-easy{background:#dcfce7;color:#15803d}
+.chip-medium{background:#fef3c7;color:#b45309}.chip-hard{background:#fee2e2;color:#dc2626}
+.chip-sub{background:#e0f2fe;color:#0369a1}.chip-rich{background:#fce7f3;color:#9d174d}
+.queue-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+
+/* ─── Toast ─── */
+.toast{position:fixed;bottom:20px;right:20px;background:#1a1d23;color:#fff;padding:12px 20px;border-radius:12px;font-size:.85rem;opacity:0;transition:opacity .3s,transform .3s;z-index:9999;max-width:340px;line-height:1.5;transform:translateY(10px)}
+.toast.show{opacity:1;transform:translateY(0)}
+
+/* ─── Gate ─── */
+#gate{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:85vh;gap:20px}
+.tagline{color:#818794;font-size:.88rem;text-align:center}
+.gate-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;width:100%}
+.gate-card{background:#fff;border-radius:18px;padding:28px 20px;box-shadow:0 1px 3px rgba(0,0,0,.04),0 4px 16px rgba(0,0,0,.06);text-align:center;border:2px solid transparent;transition:all .3s}
+.gate-icon{font-size:2.4rem;margin-bottom:10px}
+.gate-card h3{color:#1a1d23;font-size:1rem;margin-bottom:8px}
+.gate-card p{color:#818794;font-size:.82rem;margin-bottom:18px;line-height:1.55}
+.gate-btn{width:100%;padding:12px;border:none;border-radius:10px;font-size:.9rem;font-weight:700;cursor:pointer;transition:all .2s;font-family:'DM Sans',sans-serif}
+.gate-btn.primary{background:#6366f1;color:#fff}.gate-btn.primary:hover{background:#4f46e5}
+.gate-btn.secondary{background:#f5f3ff;color:#555b66;border:1.5px solid #e2e5ea}.gate-btn.secondary:hover{background:#ede9fe}
+.gate-step{font-size:.72rem;color:#a0a6b1;margin-top:10px}
+
+/* ─── File bar ─── */
+#fileBar{display:none;align-items:center;gap:10px;margin-bottom:16px;background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:12px;padding:10px 16px;font-size:.85rem;color:#1e40af}
+#fileBarText{flex:1;font-weight:600}
+#saveIndicator{font-size:.78rem;font-weight:600;color:#22c55e;display:none}
+#switchBtn{background:none;border:1.5px solid #bfdbfe;color:#1e40af;border-radius:8px;padding:4px 10px;cursor:pointer;font-size:.78rem;font-weight:600;font-family:'DM Sans',sans-serif}
+#switchBtn:hover{background:#dbeafe}
+.warn-banner{background:#fef9c3;border:1.5px solid #facc15;border-radius:12px;padding:12px 16px;font-size:.83rem;color:#854d0e;margin-bottom:16px;line-height:1.5;display:none}
+#app{display:none}
+#subDescGroup{display:none}
+
+/* ─── Exam category card ─── */
+.exam-cat-card{background:linear-gradient(135deg,#6366f1,#8b5cf6);border-radius:16px;padding:24px;margin-bottom:16px;box-shadow:0 4px 20px rgba(99,102,241,.2);position:relative;overflow:hidden}
+.exam-cat-card::before{content:'';position:absolute;top:-40%;right:-20%;width:200px;height:200px;background:radial-gradient(circle,rgba(255,255,255,.08),transparent 70%);border-radius:50%;pointer-events:none}
+.exam-cat-card h2{font-size:.92rem;color:rgba(255,255,255,.8);margin-bottom:14px;border-bottom:1px solid rgba(255,255,255,.15);padding-bottom:8px;font-weight:600}
+.exam-cat-card h2 .req{color:#fecaca}
+.ec-label{display:block;font-size:.78rem;font-weight:600;color:rgba(255,255,255,.7);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em}
+.ec-wrap{display:flex;align-items:center;gap:10px}
+.ec-wrap input{flex:1;padding:12px 16px;border:2px solid rgba(255,255,255,.25);border-radius:12px;font-size:1rem;font-weight:600;color:#fff;background:rgba(255,255,255,.12);outline:none;font-family:'DM Sans',sans-serif;transition:border-color .2s;backdrop-filter:blur(4px)}
+.ec-wrap input::placeholder{color:rgba(255,255,255,.4)}
+.ec-wrap input:focus{border-color:rgba(255,255,255,.6);background:rgba(255,255,255,.18)}
+.ec-wrap input.error{border-color:#fca5a5!important}
+.ec-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.2);padding:6px 14px;border-radius:20px;font-size:.75rem;color:rgba(255,255,255,.85);font-weight:500;white-space:nowrap}
+.ec-hint{margin-top:8px;font-size:.72rem;color:rgba(255,255,255,.5)}
+.ec-locked{display:none;align-items:center;gap:12px;padding:12px 16px;background:rgba(255,255,255,.12);border-radius:12px;border:1px solid rgba(255,255,255,.2)}
+.ec-locked .ec-val{flex:1;font-size:1.05rem;font-weight:700;color:#fff}
+.ec-edit-btn{background:rgba(255,255,255,.2);border:none;color:#fff;font-size:.75rem;font-weight:600;padding:5px 12px;border-radius:8px;cursor:pointer;font-family:'DM Sans',sans-serif}
+.ec-edit-btn:hover{background:rgba(255,255,255,.3)}
+
+/* ─── Analytics ─── */
+.analytics-card{background:#fff;border-radius:14px;padding:20px 24px;box-shadow:0 1px 3px rgba(0,0,0,.04),0 4px 16px rgba(0,0,0,.06);margin-bottom:16px;border:1px solid rgba(0,0,0,.04)}
+.analytics-card h2{font-size:.92rem;color:#555b66;margin-bottom:16px;border-bottom:2px solid #eef0f3;padding-bottom:8px;font-weight:600;display:flex;align-items:center;gap:8px}
+.analytics-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat-block{background:#f8f9fb;border-radius:12px;padding:14px 16px;border:1px solid #eef0f3}
+.stat-block-title{font-size:.72rem;font-weight:600;color:#818794;text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px}
+.stat-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0}
+.stat-row+.stat-row{border-top:1px solid #eef0f3;padding-top:6px;margin-top:2px}
+.stat-label{font-size:.8rem;color:#555b66;font-weight:500}
+.stat-count{font-size:.82rem;font-weight:700;color:#1a1d23;font-family:'JetBrains Mono',monospace;background:#eef0f3;padding:1px 8px;border-radius:6px}
+.stat-bar-wrap{height:4px;background:#eef0f3;border-radius:4px;margin-top:4px;overflow:hidden}
+.stat-bar{height:100%;border-radius:4px;transition:width .4s}
+.bar-indigo{background:#6366f1}.bar-green{background:#22c55e}.bar-amber{background:#f59e0b}.bar-red{background:#ef4444}.bar-sky{background:#0ea5e9}
+.total-hero{text-align:center;padding:12px;background:linear-gradient(135deg,#6366f1,#8b5cf6);border-radius:12px;margin-bottom:14px}
+.total-hero-num{font-size:2rem;font-weight:700;color:#fff;font-family:'JetBrains Mono',monospace;line-height:1.2}
+.total-hero-lbl{font-size:.72rem;color:rgba(255,255,255,.7);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.diff-dots{display:flex;gap:6px;margin-top:10px}
+.diff-dot{flex:1;text-align:center;padding:8px 4px;border-radius:10px;font-size:.72rem;font-weight:600}
+.diff-dot span{display:block;font-size:1.1rem;font-weight:700;font-family:'JetBrains Mono',monospace;margin-bottom:1px}
+.dot-easy{background:#dcfce7;color:#15803d}.dot-medium{background:#fef3c7;color:#b45309}.dot-hard{background:#fee2e2;color:#dc2626}
+
+/* ════════════════════════════════════════════════════════
+   RICH EDITOR MODAL — document-style
+════════════════════════════════════════════════════════ */
+.re-overlay{
+  display:none;position:fixed;inset:0;background:rgba(15,15,25,.6);z-index:1000;
+  align-items:center;justify-content:center;
+  padding:16px;
+}
+.re-overlay.open{display:flex}
+
+.re-sheet{
+  width:100%;max-width:820px;max-height:94dvh;
+  display:flex;flex-direction:column;
+  background:#fff;border-radius:20px;
+  box-shadow:0 20px 60px rgba(0,0,0,.28);
+  overflow:hidden;
+}
+.re-handle{display:none}
+
+/* ── Header ── */
+.re-header{
+  display:flex;align-items:center;gap:10px;
+  padding:12px 18px 10px;
+  border-bottom:1px solid #eef0f3;flex-shrink:0;
+}
+.re-header-title{font-size:.95rem;font-weight:700;color:#1a1d23;flex:1}
+.re-field-badge{background:#ede9fe;color:#6d28d9;padding:3px 10px;border-radius:20px;font-size:.7rem;font-weight:700}
+.re-close{background:none;border:none;cursor:pointer;color:#818794;font-size:1.2rem;padding:4px 6px;border-radius:8px;line-height:1}
+.re-close:hover{background:#f0f0f0;color:#1a1d23}
+
+/* ── Toolbar ── */
+.re-toolbar{
+  display:flex;align-items:center;gap:2px;padding:6px 12px;
+  background:#f8f9fb;border-bottom:1px solid #eef0f3;
+  overflow-x:auto;flex-shrink:0;
+  /* Ionic touch scrolling */
+  -webkit-overflow-scrolling:touch;
+}
+.re-toolbar::-webkit-scrollbar{height:3px}
+.re-toolbar::-webkit-scrollbar-thumb{background:#d1d5db;border-radius:3px}
+
+.tb-sep{width:1px;height:22px;background:#e2e5ea;margin:0 4px;flex-shrink:0}
+.tb-group{display:flex;gap:2px;align-items:center;flex-shrink:0}
+
+.tb-btn{
+  display:flex;align-items:center;gap:3px;
+  padding:5px 9px;border:1px solid #e2e5ea;border-radius:8px;
+  background:#fff;cursor:pointer;
+  font-size:.78rem;font-weight:600;color:#444;
+  font-family:'DM Sans',sans-serif;white-space:nowrap;
+  transition:all .14s;flex-shrink:0;line-height:1.3;
+  /* Touch friendly */
+  min-height:32px;
+}
+.tb-btn:hover{background:#ede9fe;border-color:#6366f1;color:#6366f1}
+.tb-btn.active{background:#6366f1;color:#fff;border-color:#6366f1}
+.tb-btn.danger{color:#ef4444;border-color:#fecaca}
+.tb-btn.danger:hover{background:#fef2f2}
+
+/* ── Document editor area ── */
+.re-doc{
+  flex:1;overflow-y:auto;padding:16px 20px 24px;
+  -webkit-overflow-scrolling:touch;
+  /* Looks like a page */
+  background:#fff;
+}
+
+/* ── Paragraph blocks ── */
+.doc-para{
+  position:relative;margin-bottom:4px;
+  min-height:36px;
+  /* Flex to let text and math chips sit inline */
+}
+.doc-para-inner{
+  min-height:36px;
+  padding:6px 8px;
+  border-radius:8px;
+  border:1.5px solid transparent;
+  outline:none;
+  font-size:1rem;line-height:1.7;
+  color:#1a1d23;
+  cursor:text;
+  font-family:'DM Sans',sans-serif;
+  /* Allow math chips inline */
+  word-break:break-word;
+}
+.doc-para-inner:focus{
+  border-color:#6366f1;
+  background:#fafafe;
+}
+.doc-para-inner:empty::before{
+  content:attr(data-ph);color:#c4c9d4;pointer-events:none;
+  font-style:italic;
+}
+
+/* Inline math atoms inside contenteditable */
+.math-atom{
+  display:inline-flex;align-items:center;
+  background:#f0eeff;border:1px solid #c4b5fd;
+  border-radius:5px;padding:1px 5px;
+  margin:0 1px;vertical-align:middle;
+  cursor:pointer;user-select:none;
+  /* Non-editable island */
+  -webkit-user-select:none;
+  white-space:nowrap;
+  font-size:.9em;
+  /* Prevent contenteditable from editing inside */
+  contenteditable:false;
+}
+.math-atom:hover{background:#ede9fe;border-color:#6366f1}
+.math-atom .katex{pointer-events:none}
+.math-atom-edit-hint{font-size:.58rem;color:#9ca3af;margin-left:3px;vertical-align:middle;display:none}
+.math-atom:hover .math-atom-edit-hint{display:inline}
+
+/* ── Image blocks ── */
+.doc-image{
+  position:relative;margin:10px 0;border-radius:10px;
+  border:1.5px solid #e2e5ea;overflow:hidden;
+  background:#f8f9fb;
+  display:flex;flex-direction:column;align-items:center;
+}
+.doc-image img{
+  max-width:100%;max-height:280px;object-fit:contain;
+  display:block;padding:8px;
+}
+.doc-image-cap{
+  font-size:.75rem;color:#818794;padding:0 10px 8px;text-align:center;
+  width:100%;
+}
+.doc-image-del{
+  position:absolute;top:6px;right:6px;
+  background:#ef4444;color:#fff;border:none;border-radius:50%;
+  width:24px;height:24px;cursor:pointer;font-size:.75rem;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 6px rgba(0,0,0,.2);
+}
+
+/* Display math block */
+.doc-math-block{
+  position:relative;margin:6px 0;
+  background:#f5f3ff;border:1.5px solid #c4b5fd;
+  border-radius:10px;padding:10px 46px 10px 14px;
+  display:inline-block;max-width:100%;cursor:pointer;
+  vertical-align:middle;
+}
+.doc-math-block:hover{border-color:#6366f1}
+.doc-math-block .katex-display{margin:0;text-align:left}
+.doc-math-block .katex{font-size:1em}
+.doc-math-block-del{
+  position:absolute;top:6px;right:6px;
+  background:#ef4444;color:#fff;border:none;border-radius:50%;
+  width:22px;height:22px;cursor:pointer;font-size:.7rem;
+  display:flex;align-items:center;justify-content:center;
+}
+.doc-math-block-edit{
+  position:absolute;top:6px;right:34px;
+  background:#6366f1;color:#fff;border:none;border-radius:50%;
+  width:22px;height:22px;cursor:pointer;font-size:.7rem;
+  display:flex;align-items:center;justify-content:center;
+}
+
+/* Empty state */
+.doc-empty{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;min-height:130px;color:#a0a6b1;font-size:.85rem;
+  border:2px dashed #e2e5ea;border-radius:14px;margin:12px 0;
+  pointer-events:none;
+}
+.doc-empty svg{opacity:.35}
+
+/* ── Footer ── */
+.re-footer{
+  padding:10px 16px;border-top:1px solid #eef0f3;
+  display:flex;gap:8px;justify-content:flex-end;
+  flex-shrink:0;background:#fff;
+  padding-bottom:calc(10px + env(safe-area-inset-bottom,0));
+}
+.re-footer-btn{padding:10px 22px;border:none;border-radius:10px;cursor:pointer;font-size:.9rem;font-weight:700;font-family:'DM Sans',sans-serif;transition:all .2s}
+.re-cancel{background:#eef0f3;color:#555b66}.re-cancel:hover{background:#dfe2e8}
+.re-apply{background:#6366f1;color:#fff}.re-apply:hover{background:#4f46e5}
+
+/* ════════════════════════════════════════════════════════
+   MATH INPUT POPUP  (small inline popup, not full modal)
+════════════════════════════════════════════════════════ */
+.math-popup{
+  display:none;position:fixed;z-index:1200;
+  background:#fff;border-radius:16px;
+  box-shadow:0 8px 40px rgba(0,0,0,.2);
+  padding:16px;width:min(94vw,500px);
+  max-height:80dvh;overflow-y:auto;
+}
+.math-popup.open{display:block}
+.math-popup h4{font-size:.88rem;font-weight:700;color:#1a1d23;margin-bottom:6px}
+.math-popup-desc{font-size:.74rem;color:#818794;margin-bottom:10px}
+
+/* Symbol grid */
+.sym-section{font-size:.64rem;font-weight:700;color:#a0a6b1;text-transform:uppercase;letter-spacing:.05em;margin:8px 0 4px}
+.sym-grid{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px}
+.sym{
+  padding:4px 8px;border:1px solid #e2e5ea;border-radius:6px;
+  background:#fff;cursor:pointer;font-size:.82rem;
+  font-family:'JetBrains Mono',monospace;color:#1a1d23;
+  transition:all .12s;min-width:36px;text-align:center;
+}
+.sym:hover{background:#ede9fe;border-color:#6366f1}
+
+/* LaTeX input */
+.math-latex-inp{
+  width:100%;margin-top:10px;padding:9px 12px;
+  border:1.5px solid #e2e5ea;border-radius:10px;
+  font-size:.9rem;font-family:'JetBrains Mono',monospace;color:#1a1d23;
+  outline:none;transition:border-color .2s;
+}
+.math-latex-inp:focus{border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.1)}
+
+/* KaTeX preview */
+.math-prev{
+  min-height:44px;background:#f5f3ff;border-radius:10px;
+  padding:10px;margin:8px 0;text-align:center;font-size:1rem;
+  border:1px solid #e2e5ea;overflow-x:auto;
+}
+
+.math-mode-row{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:.82rem;font-weight:600;color:#555b66}
+.math-mode-row input[type=checkbox]{width:15px;height:15px;cursor:pointer;accent-color:#6366f1}
+
+.math-popup-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+.mp-btn{padding:8px 16px;border:none;border-radius:8px;cursor:pointer;font-size:.85rem;font-weight:600;font-family:'DM Sans',sans-serif}
+.mp-cancel{background:#eef0f3;color:#555b66}
+.mp-insert{background:#6366f1;color:#fff}
+
+/* Math popup tabs */
+.mp-tabs{display:flex;gap:0;margin-bottom:12px;border-bottom:2px solid #eef0f3;}
+.mp-tab{padding:7px 14px;border:none;background:none;cursor:pointer;font-size:.8rem;font-weight:600;color:#818794;font-family:'DM Sans',sans-serif;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s;}
+.mp-tab.active{color:#6366f1;border-bottom-color:#6366f1;}
+.mp-tab-panel{display:none;}
+.mp-tab-panel.active{display:block;}
+
+/* Visual builder */
+.vb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-bottom:8px;}
+.vb-card{background:#f8f9fb;border:1.5px solid #e2e5ea;border-radius:10px;padding:10px 8px;cursor:pointer;text-align:center;transition:all .15s;}
+.vb-card:hover{border-color:#6366f1;background:#f0eeff;}
+.vb-card .vb-preview{font-size:1.1rem;margin-bottom:4px;pointer-events:none;}
+.vb-card .vb-label{font-size:.65rem;color:#818794;font-weight:600;}
+.vb-inputs{display:none;flex-direction:column;gap:8px;background:#f8f9fb;border:1.5px solid #c4b5fd;border-radius:10px;padding:12px;margin-bottom:8px;}
+.vb-inputs.open{display:flex;}
+.vb-inputs label{font-size:.75rem;font-weight:600;color:#555b66;margin-bottom:2px;}
+.vb-inputs input{padding:7px 10px;border:1.5px solid #e2e5ea;border-radius:8px;font-size:.88rem;font-family:'JetBrains Mono',monospace;outline:none;}
+.vb-inputs input:focus{border-color:#6366f1;}
+.vb-inputs .vb-row{display:flex;align-items:center;gap:8px;}
+.vb-inputs .vb-row label{min-width:80px;margin:0;}
+.vb-build-btn{padding:8px 16px;background:#6366f1;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:.82rem;font-weight:600;font-family:'DM Sans',sans-serif;align-self:flex-end;}
+.vb-build-btn:hover{background:#4f46e5;}
+.vb-section-title{font-size:.7rem;font-weight:700;color:#818794;text-transform:uppercase;letter-spacing:.06em;margin:10px 0 6px;}
+
+/* Backdrop for math popup */
+.math-pop-backdrop{display:none;position:fixed;inset:0;z-index:1199}
+.math-pop-backdrop.open{display:block}
+@media(max-width:560px){
+  .gate-cards,.two-col,.options-grid,.analytics-grid{grid-template-columns:1fr}
+}
+
+/* ════ OCR MODAL ════ */
+.ocr-overlay{display:none;position:fixed;inset:0;background:rgba(15,15,25,.65);z-index:1300;align-items:center;justify-content:center;padding:16px}
+.ocr-overlay.open{display:flex}
+.ocr-sheet{background:#fff;border-radius:20px;width:100%;max-width:720px;max-height:92dvh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden}
+.ocr-header{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid #eef0f3;flex-shrink:0}
+.ocr-header-title{flex:1;font-size:1rem;font-weight:700;color:#1a1d23}
+.ocr-close{background:none;border:none;font-size:1.2rem;cursor:pointer;color:#818794;padding:4px 8px;border-radius:8px}
+.ocr-close:hover{background:#f0f0f0}
+.ocr-body{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:16px}
+.ocr-dropzone{border:2.5px dashed #c4b5fd;border-radius:14px;padding:32px 20px;text-align:center;cursor:pointer;transition:all .2s;background:#faf8ff;position:relative}
+.ocr-dropzone:hover,.ocr-dropzone.dragover{border-color:#6366f1;background:#f0eeff}
+.ocr-dropzone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.ocr-dropzone .ocr-dz-icon{font-size:2.2rem;margin-bottom:8px}
+.ocr-dropzone .ocr-dz-text{font-size:.9rem;font-weight:600;color:#555b66}
+.ocr-dropzone .ocr-dz-sub{font-size:.75rem;color:#a0a6b1;margin-top:4px}
+.ocr-img-preview{display:flex;gap:10px;flex-wrap:wrap}
+.ocr-img-thumb{position:relative;border-radius:10px;overflow:hidden;border:1.5px solid #e2e5ea;background:#f8f9fb}
+.ocr-img-thumb img{display:block;max-height:120px;max-width:200px;object-fit:contain}
+.ocr-img-thumb .ocr-thumb-remove{position:absolute;top:4px;right:4px;background:#ef4444;color:#fff;border:none;border-radius:50%;width:20px;height:20px;cursor:pointer;font-size:.65rem;display:flex;align-items:center;justify-content:center}
+.ocr-apikey-row{display:flex;gap:8px;align-items:center}
+.ocr-apikey-row input{flex:1;padding:9px 12px;border:1.5px solid #e2e5ea;border-radius:10px;font-size:.85rem;font-family:'JetBrains Mono',monospace;outline:none}
+.ocr-apikey-row input:focus{border-color:#6366f1}
+.ocr-apikey-note{font-size:.72rem;color:#818794;margin-top:4px}
+.ocr-extract-btn{width:100%;padding:13px;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;border-radius:12px;font-size:.95rem;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px}
+.ocr-extract-btn:hover:not(:disabled){background:linear-gradient(135deg,#4f46e5,#7c3aed);transform:translateY(-1px);box-shadow:0 4px 14px rgba(99,102,241,.35)}
+.ocr-extract-btn:disabled{background:#d1d5db;cursor:not-allowed;transform:none;box-shadow:none}
+.ocr-spinner{width:18px;height:18px;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ocr-results{display:flex;flex-direction:column;gap:10px}
+.ocr-result-item{background:#f8f9fb;border:1.5px solid #e2e5ea;border-radius:12px;overflow:hidden}
+.ocr-result-header{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #eef0f3;background:#fff}
+.ocr-result-img{width:40px;height:40px;object-fit:contain;border-radius:6px;border:1px solid #e2e5ea;flex-shrink:0}
+.ocr-result-label{flex:1;font-size:.82rem;font-weight:600;color:#555b66}
+.ocr-result-body{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.ocr-segments{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;line-height:1.9;padding:8px 10px;background:#fff;border-radius:8px;border:1px solid #eef0f3;font-size:.95rem;cursor:text}
+.ocr-seg-text{color:#1a1d23;white-space:pre-wrap}
+.ocr-seg-math{display:inline-flex;align-items:center;background:#ede9fe;border-radius:5px;padding:1px 6px;border:1px solid #c4b5fd;vertical-align:middle}
+.ocr-seg-math .katex{font-size:.9em}
+.ocr-send-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.ocr-send-label{font-size:.72rem;color:#818794;font-weight:600}
+.ocr-send-btn{padding:6px 12px;border:1.5px solid #6366f1;border-radius:8px;background:#fff;color:#6366f1;font-size:.75rem;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s}
+.ocr-send-btn:hover{background:#6366f1;color:#fff}
+.ocr-send-btn.sent{background:#22c55e;border-color:#22c55e;color:#fff}
+
+/* ════ QUEUE RICH RENDER ════ */
+.queue-rich-preview{margin-top:6px;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 4px;line-height:1.9;font-size:.88rem}
+.qrp-text{color:#1a1d23;white-space:pre-wrap}
+.qrp-math{display:inline-flex;align-items:center;background:#ede9fe;border-radius:4px;padding:0 5px;border:1px solid #c4b5fd;vertical-align:middle}
+.qrp-math .katex{font-size:.82em}
+.qrp-display{display:block;width:100%;text-align:center;padding:4px 0;background:#f5f3ff;border-radius:8px;margin:3px 0;border:1px solid #e2e5ea;overflow-x:auto}
+.qrp-img{display:block;max-height:60px;max-width:120px;border-radius:6px;border:1px solid #e2e5ea;object-fit:contain;margin:2px 0}
+.tb-btn.ocr-trigger{background:#f0eeff;border-color:#c4b5fd;color:#6d28d9}
+.tb-btn.ocr-trigger:hover{background:#ede9fe;border-color:#6366f1}
+.tb-btn.li-trigger{background:#ecfdf5;border-color:#6ee7b7;color:#065f46}
+.tb-btn.li-trigger:hover{background:#d1fae5;border-color:#10b981}
+
+/* ── Edit question in queue ── */
+.queue-edit-btn{padding:5px 10px;border:1.5px solid #6366f1;border-radius:8px;background:#fff;color:#6366f1;font-size:.72rem;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s;flex-shrink:0}
+.queue-edit-btn:hover{background:#6366f1;color:#fff}
+.queue-item-actions{display:flex;gap:6px;align-items:center;flex-shrink:0}
+
+/* ── LaTeX beside Open Editor button ── */
+.rich-btn-row{display:flex;border-top:1px solid #eef0f3}
+.rich-btn-row .rich-open-btn{flex:1;border-top:none;border-right:1px solid #eef0f3;border-radius:0}
+.rich-btn-row .rich-latex-btn{
+  display:flex;align-items:center;gap:5px;padding:7px 12px;
+  background:#f8f9fb;font-size:.75rem;font-weight:600;
+  color:#065f46;cursor:pointer;border:none;font-family:'DM Sans',sans-serif;
+  transition:background .15s;white-space:nowrap;flex-shrink:0;
+}
+.rich-btn-row .rich-latex-btn:hover{background:#d1fae5;color:#065f46}
+/* For option fields (smaller) */
+.option-rich-field .rich-btn-row .rich-open-btn{font-size:.7rem;padding:5px 10px}
+.option-rich-field .rich-btn-row .rich-latex-btn{font-size:.7rem;padding:5px 9px}
+
+/* ── Queue search + pagination ── */
+.queue-topbar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.queue-search{flex:1;min-width:180px;padding:8px 12px 8px 34px;border:1.5px solid #e2e5ea;border-radius:10px;font-size:.85rem;font-family:'DM Sans',sans-serif;outline:none;color:#1a1d23;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a0a6b1' stroke-width='2.5'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E") no-repeat 10px center;transition:border-color .2s}
+.queue-search:focus{border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.1)}
+.queue-search-clear{background:none;border:none;color:#a0a6b1;cursor:pointer;font-size:1rem;padding:4px;border-radius:6px;flex-shrink:0}
+.queue-search-clear:hover{color:#ef4444;background:#fef2f2}
+
+.pagination{display:flex;align-items:center;gap:4px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.pg-btn{padding:6px 11px;border:1.5px solid #e2e5ea;border-radius:8px;background:#fff;cursor:pointer;font-size:.8rem;font-weight:600;color:#555b66;font-family:'DM Sans',sans-serif;transition:all .15s;min-width:34px;text-align:center}
+.pg-btn:hover:not(:disabled){border-color:#6366f1;color:#6366f1;background:#f5f3ff}
+.pg-btn.active{background:#6366f1;color:#fff;border-color:#6366f1}
+.pg-btn:disabled{opacity:.4;cursor:not-allowed}
+.pg-info{font-size:.75rem;color:#818794;padding:0 6px}
+.queue-empty-search{text-align:center;color:#a0a6b1;padding:20px;font-size:.85rem}
+
+/* ════ LATEX IMPORTER MODAL ════ */
+.li-overlay{display:none;position:fixed;inset:0;background:rgba(15,15,25,.65);z-index:1300;align-items:center;justify-content:center;padding:16px}
+.li-overlay.open{display:flex}
+.li-sheet{background:#fff;border-radius:20px;width:100%;max-width:680px;max-height:92dvh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden}
+.li-header{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid #eef0f3;flex-shrink:0}
+.li-header-title{flex:1;font-size:1rem;font-weight:700;color:#1a1d23}
+.li-close{background:none;border:none;font-size:1.2rem;cursor:pointer;color:#818794;padding:4px 8px;border-radius:8px}
+.li-close:hover{background:#f0f0f0}
+.li-body{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
+.li-textarea{width:100%;min-height:140px;padding:12px 14px;border:1.5px solid #e2e5ea;border-radius:10px;font-size:.85rem;font-family:'JetBrains Mono',monospace;color:#1a1d23;outline:none;resize:vertical;line-height:1.6}
+.li-textarea:focus{border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.1)}
+.li-hint{font-size:.72rem;color:#818794;line-height:1.5}
+.li-preview-label{font-size:.78rem;font-weight:600;color:#555b66}
+.li-preview{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;line-height:1.9;padding:12px 14px;background:#f8f9fb;border-radius:10px;border:1.5px solid #e2e5ea;min-height:52px;font-size:.98rem}
+.li-display-math{display:block;width:100%;text-align:center;padding:6px 0;background:#f5f3ff;border-radius:8px;margin:4px 0;border:1px solid #c4b5fd;overflow-x:auto}
+.li-send-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.li-send-label{font-size:.72rem;color:#818794;font-weight:600}
+.li-send-btn{padding:6px 12px;border:1.5px solid #6366f1;border-radius:8px;background:#fff;color:#6366f1;font-size:.75rem;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s}
+.li-send-btn:hover{background:#6366f1;color:#fff}
+.li-send-btn.sent{background:#22c55e;border-color:#22c55e;color:#fff}
+</style>
+</head>
+<body>
+<div class="container">
+
+<!-- ════ GATE ════ -->
+<div id="gate">
+  <h1>📝 Quiz Question Entry</h1>
+  <p class="tagline">Questions save silently to a file on your computer — no data loss on refresh.</p>
+  <div class="gate-cards">
+    <div class="gate-card">
+      <div class="gate-icon">🆕</div>
+      <h3>First Time?</h3>
+      <p>Create a new empty data file on your computer. Pick where to save it — then start entering questions.</p>
+      <button class="gate-btn primary" onclick="createNewFile()">Create New File</button>
+      <p class="gate-step">Creates the file → opens the form</p>
+    </div>
+    <div class="gate-card">
+      <div class="gate-icon">📂</div>
+      <h3>Continue Where You Left Off</h3>
+      <p>Pick your existing <strong>quiz_progress.json</strong> to reload saved questions.</p>
+      <button class="gate-btn secondary" onclick="openExistingFile()">Load Existing File</button>
+      <p class="gate-step">Loads questions → opens the form</p>
+    </div>
+  </div>
+</div>
+
+<!-- ════ APP ════ -->
+<div id="app">
+  <div id="fileBar">
+    <span id="fileBarText"></span>
+    <span id="saveIndicator">✅ Saved</span>
+    <button id="switchBtn" onclick="switchFile()">↩ Switch File</button>
+  </div>
+  <div class="warn-banner" id="warnBanner">
+    ⚠️ Your browser doesn't support silent file saving. Use <strong>Chrome or Edge</strong> for the best experience.
+  </div>
+
+  <h1>📝 Quiz Question Entry</h1>
+  <p style="text-align:center;color:#818794;font-size:.88rem;margin:6px 0 20px">
+    Fields marked <span style="color:#ef4444">*</span> are required.
+    Click any field or <strong>✏️ Open Editor</strong> for text + math + images.
+  </p>
+
+  <!-- Exam Category -->
+  <div class="exam-cat-card">
+    <h2>Exam Category <span class="req">*</span></h2>
+    <div id="catInputMode">
+      <label class="ec-label">Category name <span class="req">*</span></label>
+      <div class="ec-wrap">
+        <input type="text" id="examCategory" placeholder="e.g. UPSC Prelims, SSC CGL…">
+        <span class="ec-badge">📄 File / sheet name</span>
+      </div>
+      <div class="ec-hint">ℹ️ Used as the Excel file name and sheet name on export.</div>
+    </div>
+    <div class="ec-locked" id="catLockedMode">
+      <span class="ec-val" id="catLockedValue"></span>
+      <button class="ec-edit-btn" onclick="unlockCategory()">✏️ Edit</button>
+    </div>
+  </div>
+
+  <!-- Question Details -->
+  <div class="card">
+    <h2>Question Details</h2>
+    <div class="form-group" id="fg_question">
+      <label>Question Text <span class="req">*</span></label>
+      <!-- Rich field -->
+      <div class="rich-field" id="rf_question" onclick="openEditor('question','Question Text')">
+        <div class="rich-field-preview" id="rfp_question" data-placeholder="Click to enter question text with math &amp; images…"></div>
+        <div class="rich-btn-row">
+          <button class="rich-open-btn" type="button" onclick="event.stopPropagation();openEditor('question','Question Text')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            ✏️ Open Editor
+          </button>
+          <button class="rich-latex-btn" type="button" onclick="event.stopPropagation();openLatexImporterForField('question','Question Text')">{ } LaTeX</button>
+        </div>
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="form-group" style="margin:0">
+        <label>Subject <span class="req">*</span></label>
+        <input type="text" id="subject" placeholder="e.g. Mathematics, Physics, GK">
+      </div>
+      <div id="subDescGroup" class="form-group" style="margin:0">
+        <label>Edition / Title <span class="req">*</span></label>
+        <input type="text" id="subjectDescription" placeholder="e.g. June 2025">
+      </div>
+    </div>
+  </div>
+
+  <!-- Exam Type -->
+  <div class="card">
+    <h2>Exam Type <span style="color:#ef4444;font-weight:400;font-size:.85rem">*</span></h2>
+    <div class="toggle-row" id="examTypeRow">
+      <button class="toggle-btn et" onclick="selectExamType('chapter',this)">Chapter Test<span class="key-label">chapter</span></button>
+      <button class="toggle-btn et" onclick="selectExamType('fullTest',this)">Full Test<span class="key-label">fullTest</span></button>
+      <button class="toggle-btn et" onclick="selectExamType('ca',this)">Current Affairs<span class="key-label">ca</span></button>
+      <button class="toggle-btn et" onclick="selectExamType('liveMock',this)">Live Mock<span class="key-label">liveMock</span></button>
+    </div>
+  </div>
+
+  <!-- Options -->
+  <div class="card">
+    <h2>Answer Options <span style="color:#ef4444;font-weight:400;font-size:.85rem">*</span></h2>
+    <div class="options-grid">
+      <div class="option-item" id="wrapA">
+        <div class="option-header"><span class="option-label">A</span></div>
+        <div class="rich-field option-rich-field" id="rf_optA" onclick="openEditor('optA','Option A')">
+          <div class="rich-field-preview" id="rfp_optA" data-placeholder="Option A…"></div>
+          <div class="rich-btn-row">
+            <button class="rich-open-btn" type="button" onclick="event.stopPropagation();openEditor('optA','Option A')">✏️ Open Editor</button>
+            <button class="rich-latex-btn" type="button" onclick="event.stopPropagation();openLatexImporterForField('optA','Option A')">{ } LaTeX</button>
+          </div>
+        </div>
+      </div>
+      <div class="option-item" id="wrapB">
+        <div class="option-header"><span class="option-label">B</span></div>
+        <div class="rich-field option-rich-field" id="rf_optB" onclick="openEditor('optB','Option B')">
+          <div class="rich-field-preview" id="rfp_optB" data-placeholder="Option B…"></div>
+          <div class="rich-btn-row">
+            <button class="rich-open-btn" type="button" onclick="event.stopPropagation();openEditor('optB','Option B')">✏️ Open Editor</button>
+            <button class="rich-latex-btn" type="button" onclick="event.stopPropagation();openLatexImporterForField('optB','Option B')">{ } LaTeX</button>
+          </div>
+        </div>
+      </div>
+      <div class="option-item" id="wrapC">
+        <div class="option-header"><span class="option-label">C</span></div>
+        <div class="rich-field option-rich-field" id="rf_optC" onclick="openEditor('optC','Option C')">
+          <div class="rich-field-preview" id="rfp_optC" data-placeholder="Option C…"></div>
+          <div class="rich-btn-row">
+            <button class="rich-open-btn" type="button" onclick="event.stopPropagation();openEditor('optC','Option C')">✏️ Open Editor</button>
+            <button class="rich-latex-btn" type="button" onclick="event.stopPropagation();openLatexImporterForField('optC','Option C')">{ } LaTeX</button>
+          </div>
+        </div>
+      </div>
+      <div class="option-item" id="wrapD">
+        <div class="option-header"><span class="option-label">D</span></div>
+        <div class="rich-field option-rich-field" id="rf_optD" onclick="openEditor('optD','Option D')">
+          <div class="rich-field-preview" id="rfp_optD" data-placeholder="Option D…"></div>
+          <div class="rich-btn-row">
+            <button class="rich-open-btn" type="button" onclick="event.stopPropagation();openEditor('optD','Option D')">✏️ Open Editor</button>
+            <button class="rich-latex-btn" type="button" onclick="event.stopPropagation();openLatexImporterForField('optD','Option D')">{ } LaTeX</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="form-group" style="margin-top:16px;margin-bottom:0">
+      <label>Correct Answer <span class="req">*</span></label>
+      <div class="toggle-row" id="correctRow">
+        <button class="toggle-btn ca" onclick="selectCorrect('A',this)">A</button>
+        <button class="toggle-btn ca" onclick="selectCorrect('B',this)">B</button>
+        <button class="toggle-btn ca" onclick="selectCorrect('C',this)">C</button>
+        <button class="toggle-btn ca" onclick="selectCorrect('D',this)">D</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Explanation -->
+  <div class="card">
+    <h2>Explanation &amp; Difficulty</h2>
+    <div class="form-group" id="fg_explanation">
+      <label>Explanation <span class="req">*</span></label>
+      <div class="rich-field" id="rf_explanation" onclick="openEditor('explanation','Explanation')">
+        <div class="rich-field-preview" id="rfp_explanation" data-placeholder="Click to add explanation…"></div>
+        <div class="rich-btn-row">
+          <button class="rich-open-btn" type="button" onclick="event.stopPropagation();openEditor('explanation','Explanation')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            ✏️ Open Editor
+          </button>
+          <button class="rich-latex-btn" type="button" onclick="event.stopPropagation();openLatexImporterForField('explanation','Explanation')">{ } LaTeX</button>
+        </div>
+      </div>
+    </div>
+    <div class="form-group" style="margin-bottom:0">
+      <label>Difficulty <span class="req">*</span></label>
+      <div class="toggle-row" id="diffRow">
+        <button class="toggle-btn easy" onclick="selectDiff('Easy',this)">Easy</button>
+        <button class="toggle-btn medium" onclick="selectDiff('Medium',this)">Medium</button>
+        <button class="toggle-btn hard" onclick="selectDiff('Hard',this)">Hard</button>
+      </div>
+    </div>
+    <div class="btn-row" style="margin-top:16px">
+      <button class="btn btn-clear" onclick="clearForm()">Clear</button>
+      <button class="btn btn-add" onclick="addQuestion()">+ Add Question</button>
+    </div>
+  </div>
+
+  <!-- Analytics -->
+  <div class="analytics-card" id="analyticsCard" style="display:none">
+    <h2>📊 Analytics</h2>
+    <div id="analyticsContent"></div>
+  </div>
+
+  <!-- Queue -->
+  <div class="card">
+    <h2>Questions Added <span class="count-badge" id="countBadge">0</span></h2>
+    <div class="queue-topbar">
+      <input class="queue-search" type="text" id="queueSearch" placeholder="Search questions…" oninput="onQueueSearch()" autocomplete="off">
+      <button class="queue-search-clear" id="queueSearchClear" onclick="clearQueueSearch()" title="Clear search" style="display:none">✕</button>
+    </div>
+    <div id="queueList"><div class="empty-state">No questions yet.</div></div>
+    <div class="pagination" id="queuePagination"></div>
+  </div>
+
+</div><!-- /app -->
+</div><!-- /container -->
+
+<!-- ════════════════ RICH EDITOR MODAL ════════════════ -->
+<div class="re-overlay" id="reOverlay">
+  <div class="re-sheet" id="reSheet">
+    <div class="re-handle"></div>
+    <div class="re-header">
+      <span class="re-header-title">✏️ Content Editor</span>
+      <span class="re-field-badge" id="reFieldBadge">Question</span>
+      <button class="re-close" onclick="closeEditor()">✕</button>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="re-toolbar">
+      <!-- Text formatting -->
+      <div class="tb-group">
+        <button class="tb-btn" onclick="execCmd('bold')" title="Bold"><b>B</b></button>
+        <button class="tb-btn" onclick="execCmd('italic')" title="Italic"><i>I</i></button>
+      </div>
+      <div class="tb-sep"></div>
+      <!-- Math -->
+      <div class="tb-group">
+        <button class="tb-btn" onclick="openMathPopup(false)" title="Insert math (inline or block via Display mode in popup)">∑ Math</button>
+      </div>
+      <div class="tb-sep"></div>
+      <!-- Image -->
+      <div class="tb-group">
+        <button class="tb-btn" onclick="triggerImageUpload()" title="Insert image">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          Image
+        </button>
+      </div>
+      <div class="tb-sep"></div>
+      <!-- OCR -->
+      <div class="tb-group">
+        <button class="tb-btn ocr-trigger" onclick="openOCR()" title="Extract text+math from image using AI">
+          🔍 OCR Import
+        </button>
+        <button class="tb-btn li-trigger" onclick="openLatexImporterFromEditor()" title="Paste LaTeX document or snippet and convert to editor content">
+          { } LaTeX Import
+        </button>
+      </div>
+      <div class="tb-sep"></div>
+      <!-- Quick math symbols: same flow as Symbol Palette / Visual Builder — add to LaTeX field, then Insert once -->
+      <div class="tb-group">
+        <span style="font-size:.65rem;color:#a0a6b1;font-weight:600;padding:0 3px">Quick:</span>
+        <button class="tb-btn" onclick="appendToMathPopupAndOpen('\\frac{a}{b}')">a/b</button>
+        <button class="tb-btn" title="Continued fraction" onclick="appendToMathPopupAndOpen('\\cfrac{a}{b+\\cfrac{c}{d}}')">cfrac</button>
+        <button class="tb-btn" title="Mixed number e.g. 3½" onclick="appendToMathPopupAndOpen('3\\frac{1}{2}')">3½</button>
+        <button class="tb-btn" onclick="appendToMathPopupAndOpen('x^{2}')">x²</button>
+        <button class="tb-btn" onclick="appendToMathPopupAndOpen('\\sqrt{x}')">√x</button>
+        <button class="tb-btn" onclick="appendToMathPopupAndOpen('\\sqrt[3]{x}')">∛x</button>
+        <button class="tb-btn" onclick="appendToMathPopupAndOpen('\\pm')">±</button>
+        <button class="tb-btn" onclick="appendToMathPopupAndOpen('\\times')">×</button>
+        <button class="tb-btn" onclick="appendToMathPopupAndOpen('\\div')">÷</button>
+        <button class="tb-btn" onclick="appendToMathPopupAndOpen('\\pi')">π</button>
+        <button class="tb-btn" onclick="appendToMathPopupAndOpen('^\\circ')">°</button>
+        <button class="tb-btn" onclick="appendToMathPopupAndOpen('\\angle')">∠</button>
+        <button class="tb-btn" onclick="appendToMathPopupAndOpen('\\triangle')">△</button>
+        <button class="tb-btn" onclick="appendToMathPopupAndOpen('\\perp')">⊥</button>
+        <button class="tb-btn" onclick="appendToMathPopupAndOpen('\\parallel')">∥</button>
+        <button class="tb-btn" onclick="appendToMathPopupAndOpen('\\cong')">≅</button>
+        <button class="tb-btn" onclick="appendToMathPopupAndOpen('\\alpha')">α</button>
+        <button class="tb-btn" onclick="appendToMathPopupAndOpen('\\beta')">β</button>
+        <button class="tb-btn" onclick="appendToMathPopupAndOpen('\\theta')">θ</button>
+        <button class="tb-btn" onclick="appendToMathPopupAndOpen('\\Delta')">Δ</button>
+        <button class="tb-btn" onclick="appendToMathPopupAndOpen('\\infty')">∞</button>
+        <button class="tb-btn" onclick="appendToMathPopupAndOpen('\\binom{n}{r}')">ⁿCᵣ</button>
+        <button class="tb-btn" onclick="appendToMathPopupAndOpen('\\overline{AB}')">AB̄</button>
+        <button class="tb-btn" onclick="appendToMathPopupAndOpen('\\overrightarrow{AB}')">AB→</button>
+        <button class="tb-btn" onclick="appendToMathPopupAndOpen('\\%')">%</button>
+      </div>
+    </div>
+
+    <!-- Document editing area -->
+    <div class="re-doc" id="reDoc" onclick="handleDocClick(event)">
+      <!-- Populated by JS -->
+    </div>
+
+    <div class="re-footer">
+      <button class="re-footer-btn re-cancel" onclick="closeEditor()">Cancel</button>
+      <button class="re-footer-btn re-apply" onclick="applyEditor()">✔ Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ LATEX IMPORTER MODAL ════════════════ -->
+<div class="li-overlay" id="latexImportOverlay">
+  <div class="li-sheet">
+    <div class="li-header">
+      <span style="font-size:1.3rem">{ }</span>
+      <span class="li-header-title">LaTeX Import</span>
+      <span id="liFieldBadge" style="background:#ecfdf5;color:#065f46;padding:3px 10px;border-radius:20px;font-size:.7rem;font-weight:700;display:none"></span>
+      <button class="li-close" onclick="closeLatexImporter()">✕</button>
+    </div>
+    <div class="li-body">
+      <div>
+        <label class="li-preview-label" style="margin-bottom:6px;display:block">Paste LaTeX here</label>
+        <textarea class="li-textarea" id="latexImportInput"
+          placeholder="Paste full \documentclass{} document, mixed text+math, OR raw math from Gemini/ChatGPT e.g.&#10;&#10;S = \int_x \left\{ \frac{1}{2} \sum_a \partial^\mu \chi_a \partial_\mu \chi_a + V(\rho) \right\},&#10;&#10;Also accepts underleaf.ai / Mathpix output with $...$ or \[...\] delimiters."
+          oninput="latexImportPreview()"></textarea>
+        <div style="display:flex;align-items:center;gap:12px;margin-top:8px;flex-wrap:wrap">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:.8rem;font-weight:600;color:#555b66;margin:0">
+            <input type="checkbox" id="liRawModeToggle" onchange="latexImportPreview()" style="accent-color:#6366f1;width:15px;height:15px">
+            Raw Math Mode
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:.8rem;font-weight:600;color:#555b66;margin:0">
+            <input type="checkbox" id="liInlineModeToggle" onchange="latexImportPreview()" style="accent-color:#8b5cf6;width:15px;height:15px">
+            Inline (next to text)
+          </label>
+          <span style="font-size:.72rem;color:#818794">Inline = inserted beside existing text; unchecked = new paragraph</span>
+        </div>
+        <div class="li-hint" style="margin-top:6px">
+          ✅ Auto-detects delimiters · 🔧 Auto-fixes AI LaTeX · Strips <code>\documentclass</code> preamble
+        </div>
+      </div>
+
+      <!-- Live preview -->
+      <div>
+        <div class="li-preview-label" style="margin-bottom:6px">Live Preview</div>
+        <div class="li-preview" id="latexImportPreview">
+          <span style="color:#a0a6b1;font-size:.85rem">Preview will appear here…</span>
+        </div>
+        <div id="latexImportResult" style="margin-top:5px"></div>
+      </div>
+
+      <!-- PRIMARY: Submit → back to where opened -->
+      <div id="liCurrentFieldRow" style="display:none">
+        <button id="liSubmitBtn" onclick="latexImportSubmit()"
+          style="width:100%;padding:13px;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;border-radius:12px;font-size:.95rem;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          Submit to <span id="liSendCurrentLabel">Field</span>
+        </button>
+        <div style="font-size:.72rem;color:#818794;text-align:center;margin-top:5px">Applies content and returns to <span id="liReturnHint">field</span></div>
+      </div>
+
+      <!-- SECONDARY: send to any field (when opened from toolbar, not field button) -->
+      <div class="li-send-row">
+        <span class="li-send-label" id="liSendLabel">Also send to →</span>
+        <button class="li-send-btn" data-field="question" data-label="Question" onclick="latexImportSendToField('question')">Question</button>
+        <button class="li-send-btn" data-field="optA" data-label="Opt A" onclick="latexImportSendToField('optA')">Opt A</button>
+        <button class="li-send-btn" data-field="optB" data-label="Opt B" onclick="latexImportSendToField('optB')">Opt B</button>
+        <button class="li-send-btn" data-field="optC" data-label="Opt C" onclick="latexImportSendToField('optC')">Opt C</button>
+        <button class="li-send-btn" data-field="optD" data-label="Opt D" onclick="latexImportSendToField('optD')">Opt D</button>
+        <button class="li-send-btn" data-field="explanation" data-label="Explanation" onclick="latexImportSendToField('explanation')">Explanation</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ OCR IMPORT MODAL ════════════════ -->
+<div class="ocr-overlay" id="ocrOverlay">
+  <div class="ocr-sheet">
+    <div class="ocr-header">
+      <span style="font-size:1.3rem">🔍</span>
+      <span class="ocr-header-title">Image → Text + LaTeX (AI OCR)</span>
+      <button class="ocr-close" onclick="closeOCR()">✕</button>
+    </div>
+    <div class="ocr-body">
+
+      <!-- API Key -->
+      <div>
+        <label style="font-size:.8rem;font-weight:600;color:#555b66;margin-bottom:6px;display:block">Anthropic API Key <span style="color:#ef4444">*</span></label>
+        <div class="ocr-apikey-row">
+          <input type="password" id="ocrApiKey" placeholder="sk-ant-api03-…" oninput="ocrSaveKey();updateOcrBtn()">
+        </div>
+        <div class="ocr-apikey-note">🔒 Stored only in your browser session (not saved). Get a key at <a href="https://console.anthropic.com" target="_blank" style="color:#6366f1">console.anthropic.com</a></div>
+      </div>
+
+      <!-- Drop zone -->
+      <div class="ocr-dropzone" id="ocrDropzone">
+        <input type="file" accept="image/*" multiple onchange="ocrHandleFiles(this.files)" id="ocrFileInput">
+        <div class="ocr-dz-icon">🖼️</div>
+        <div class="ocr-dz-text">Drop images here or click to browse</div>
+        <div class="ocr-dz-sub">Supports PNG, JPG, WEBP — handles textbook equations, geometry diagrams, mixed text+math</div>
+      </div>
+
+      <!-- Thumbnail strip -->
+      <div class="ocr-img-preview" id="ocrImgPreview"></div>
+
+      <!-- Extract button -->
+      <button class="ocr-extract-btn" id="ocrExtractBtn" onclick="ocrExtract()" disabled>
+        <span id="ocrBtnLabel">🚀 Extract Text + LaTeX</span>
+      </button>
+
+      <!-- Results -->
+      <div class="ocr-results" id="ocrResults"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ MATH INPUT POPUP ════════════════ -->
+<div class="math-pop-backdrop" id="mathBackdrop" onclick="closeMathPopup()"></div>
+<div class="math-popup" id="mathPopup">
+  <h4>🧮 Insert Math Expression</h4>
+
+  <!-- Tabs -->
+  <div class="mp-tabs">
+    <button class="mp-tab active" onclick="switchMpTab('symbols',this)">Symbol Palette</button>
+    <button class="mp-tab" onclick="switchMpTab('builder',this)">🏗 Visual Builder</button>
+    <button class="mp-tab" onclick="switchMpTab('latex',this)">LaTeX</button>
+  </div>
+
+  <!-- ── Tab 1: Symbol Palette ── -->
+  <div class="mp-tab-panel active" id="mpt-symbols">
+    <p class="math-popup-desc">Click a symbol to add it to the LaTeX field below.</p>
+
+    <div class="sym-section">Fractions &amp; Roots</div>
+    <div class="sym-grid">
+      <button class="sym" data-l="\frac{a}{b}">\frac</button>
+      <button class="sym" data-l="\cfrac{a}{b+\cfrac{c}{d}}">cfrac</button>
+      <button class="sym" data-l="\dfrac{a}{b}">\dfrac</button>
+      <button class="sym" data-l="x^{2}">x²</button>
+      <button class="sym" data-l="x^{n}">xⁿ</button>
+      <button class="sym" data-l="x^{-1}">x⁻¹</button>
+      <button class="sym" data-l="\sqrt{x}">√x</button>
+      <button class="sym" data-l="\sqrt[3]{x}">∛x</button>
+      <button class="sym" data-l="\sqrt[n]{x}">ⁿ√</button>
+      <button class="sym" data-l="x_{n}">xₙ</button>
+      <button class="sym" data-l="x_{i}">xᵢ</button>
+      <button class="sym" data-l="1\frac{1}{2}">1½</button>
+    </div>
+
+    <div class="sym-section">Arithmetic &amp; Operators</div>
+    <div class="sym-grid">
+      <button class="sym" data-l="\pm">±</button>
+      <button class="sym" data-l="\mp">∓</button>
+      <button class="sym" data-l="\times">×</button>
+      <button class="sym" data-l="\div">÷</button>
+      <button class="sym" data-l="\cdot">·</button>
+      <button class="sym" data-l="\neq">≠</button>
+      <button class="sym" data-l="\leq">≤</button>
+      <button class="sym" data-l="\geq">≥</button>
+      <button class="sym" data-l="\approx">≈</button>
+      <button class="sym" data-l="\equiv">≡</button>
+      <button class="sym" data-l="\propto">∝</button>
+      <button class="sym" data-l="\%">\%</button>
+    </div>
+
+    <div class="sym-section">Calculus &amp; Series</div>
+    <div class="sym-grid">
+      <button class="sym" data-l="\sum_{i=1}^{n}">Σ</button>
+      <button class="sym" data-l="\prod_{i=1}^{n}">Π</button>
+      <button class="sym" data-l="\int_{a}^{b}">∫</button>
+      <button class="sym" data-l="\iint">∬</button>
+      <button class="sym" data-l="\oint">∮</button>
+      <button class="sym" data-l="\lim_{x\to\infty}">lim</button>
+      <button class="sym" data-l="\frac{d}{dx}">d/dx</button>
+      <button class="sym" data-l="\frac{d^2}{dx^2}">d²/dx²</button>
+      <button class="sym" data-l="\frac{\partial}{\partial x}">∂/∂x</button>
+      <button class="sym" data-l="\infty">∞</button>
+      <button class="sym" data-l="\nabla">∇</button>
+    </div>
+
+    <div class="sym-section">Geometry</div>
+    <div class="sym-grid">
+      <button class="sym" data-l="\angle">∠</button>
+      <button class="sym" data-l="\triangle">△</button>
+      <button class="sym" data-l="\square">□</button>
+      <button class="sym" data-l="\perp">⊥</button>
+      <button class="sym" data-l="\parallel">∥</button>
+      <button class="sym" data-l="\cong">≅</button>
+      <button class="sym" data-l="\sim">∼</button>
+      <button class="sym" data-l="\overline{AB}">AB̄</button>
+      <button class="sym" data-l="\overrightarrow{AB}">AB→</button>
+      <button class="sym" data-l="^\circ">°</button>
+      <button class="sym" data-l="\pi">π</button>
+      <button class="sym" data-l="\ell">ℓ</button>
+      <button class="sym" data-l="l(AB)">l(AB)</button>
+      <button class="sym" data-l="\widehat{ABC}">arc</button>
+      <button class="sym" data-l="\frac{\angle BAD}{\angle FCE}">\angle ratio</button>
+    </div>
+
+    <div class="sym-section">Algebra &amp; Number Theory</div>
+    <div class="sym-grid">
+      <button class="sym" data-l="\binom{n}{r}">ⁿCᵣ</button>
+      <button class="sym" data-l="P(n,r)">P(n,r)</button>
+      <button class="sym" data-l="n!">n!</button>
+      <button class="sym" data-l="|x|">|x|</button>
+      <button class="sym" data-l="\lfloor x \rfloor">⌊x⌋</button>
+      <button class="sym" data-l="\lceil x \rceil">⌈x⌉</button>
+      <button class="sym" data-l="\gcd(a,b)">gcd</button>
+      <button class="sym" data-l="\text{lcm}(a,b)">lcm</button>
+      <button class="sym" data-l="a \equiv b \pmod{m}">mod</button>
+      <button class="sym" data-l="\mathbb{Z}">ℤ</button>
+      <button class="sym" data-l="\mathbb{Q}">ℚ</button>
+      <button class="sym" data-l="\mathbb{R}">ℝ</button>
+    </div>
+
+    <div class="sym-section">Sets &amp; Logic</div>
+    <div class="sym-grid">
+      <button class="sym" data-l="\in">∈</button>
+      <button class="sym" data-l="\notin">∉</button>
+      <button class="sym" data-l="\subset">⊂</button>
+      <button class="sym" data-l="\subseteq">⊆</button>
+      <button class="sym" data-l="\cup">∪</button>
+      <button class="sym" data-l="\cap">∩</button>
+      <button class="sym" data-l="\emptyset">∅</button>
+      <button class="sym" data-l="\forall">∀</button>
+      <button class="sym" data-l="\exists">∃</button>
+      <button class="sym" data-l="\Rightarrow">⇒</button>
+      <button class="sym" data-l="\Leftrightarrow">⟺</button>
+      <button class="sym" data-l="\neg">¬</button>
+    </div>
+
+    <div class="sym-section">Trig &amp; Logarithms</div>
+    <div class="sym-grid">
+      <button class="sym" data-l="\sin\theta">\sin</button>
+      <button class="sym" data-l="\cos\theta">\cos</button>
+      <button class="sym" data-l="\tan\theta">\tan</button>
+      <button class="sym" data-l="\sin^{-1}">\sin⁻¹</button>
+      <button class="sym" data-l="\cos^{-1}">\cos⁻¹</button>
+      <button class="sym" data-l="\tan^{-1}">\tan⁻¹</button>
+      <button class="sym" data-l="\cot\theta">\cot</button>
+      <button class="sym" data-l="\sec\theta">\sec</button>
+      <button class="sym" data-l="\csc\theta">\csc</button>
+      <button class="sym" data-l="\log_{10}">\log</button>
+      <button class="sym" data-l="\log_{2}">\log₂</button>
+      <button class="sym" data-l="\ln">\ln</button>
+      <button class="sym" data-l="e^{x}">eˣ</button>
+    </div>
+
+    <div class="sym-section">Greek Letters</div>
+    <div class="sym-grid">
+      <button class="sym" data-l="\alpha">α</button>
+      <button class="sym" data-l="\beta">β</button>
+      <button class="sym" data-l="\gamma">γ</button>
+      <button class="sym" data-l="\delta">δ</button>
+      <button class="sym" data-l="\epsilon">ε</button>
+      <button class="sym" data-l="\theta">θ</button>
+      <button class="sym" data-l="\lambda">λ</button>
+      <button class="sym" data-l="\mu">μ</button>
+      <button class="sym" data-l="\sigma">σ</button>
+      <button class="sym" data-l="\phi">φ</button>
+      <button class="sym" data-l="\omega">ω</button>
+      <button class="sym" data-l="\eta">η</button>
+      <button class="sym" data-l="\rho">ρ</button>
+      <button class="sym" data-l="\xi">ξ</button>
+      <button class="sym" data-l="\Sigma">Σ</button>
+      <button class="sym" data-l="\Delta">Δ</button>
+      <button class="sym" data-l="\Pi">Π</button>
+      <button class="sym" data-l="\Omega">Ω</button>
+      <button class="sym" data-l="\Gamma">Γ</button>
+      <button class="sym" data-l="\Lambda">Λ</button>
+    </div>
+
+    <div class="sym-section">Vectors &amp; Matrices</div>
+    <div class="sym-grid">
+      <button class="sym" data-l="\vec{v}">\vec</button>
+      <button class="sym" data-l="\hat{u}">\hat</button>
+      <button class="sym" data-l="\dot{x}">\dot</button>
+      <button class="sym" data-l="\ddot{x}">\ddot</button>
+      <button class="sym" data-l="\begin{pmatrix}a&b\\c&d\end{pmatrix}">2×2</button>
+      <button class="sym" data-l="\begin{pmatrix}a&b&c\\d&e&f\\g&h&i\end{pmatrix}">3×3</button>
+      <button class="sym" data-l="\det\begin{pmatrix}a&b\\c&d\end{pmatrix}">det</button>
+      <button class="sym" data-l="\begin{vmatrix}a&b\\c&d\end{vmatrix}">|det|</button>
+    </div>
+
+    <div class="sym-section">Number Lines &amp; Intervals</div>
+    <div class="sym-grid">
+      <button class="sym" data-l="(a, b)">(a,b)</button>
+      <button class="sym" data-l="[a, b]">[a,b]</button>
+      <button class="sym" data-l="(-\infty, b)">(-∞,b)</button>
+      <button class="sym" data-l="\{x : x > 0\}">{x:cond}</button>
+      <button class="sym" data-l="\max(a,b)">max</button>
+      <button class="sym" data-l="\min(a,b)">min</button>
+    </div>
+
+    <div class="sym-section">Statistics &amp; Probability</div>
+    <div class="sym-grid">
+      <button class="sym" data-l="\bar{x}">x̄</button>
+      <button class="sym" data-l="\overline{X}">X̄</button>
+      <button class="sym" data-l="\sigma^2">σ²</button>
+      <button class="sym" data-l="P(A)">P(A)</button>
+      <button class="sym" data-l="P(A \cap B)">P(A∩B)</button>
+      <button class="sym" data-l="P(A \cup B)">P(A∪B)</button>
+      <button class="sym" data-l="P(A|B)">P(A|B)</button>
+      <button class="sym" data-l="\binom{n}{k}p^k(1-p)^{n-k}">Binomial</button>
+    </div>
+
+    <div class="sym-section">Physics / SI units</div>
+    <div class="sym-grid">
+      <button class="sym" data-l="\text{m/s}">m/s</button>
+      <button class="sym" data-l="\text{m/s}^2">m/s²</button>
+      <button class="sym" data-l="\text{kg}\cdot\text{m/s}">kg·m/s</button>
+      <button class="sym" data-l="\Omega">\Omega</button>
+      <button class="sym" data-l="\mu\text{F}">μF</button>
+      <button class="sym" data-l="\rightarrow">→</button>
+      <button class="sym" data-l="\leftarrow">←</button>
+      <button class="sym" data-l="\leftrightarrow">↔</button>
+      <button class="sym" data-l="\uparrow">↑</button>
+      <button class="sym" data-l="\downarrow">↓</button>
+    </div>
+  </div><!-- /mpt-symbols -->
+
+  <!-- ── Tab 2: Visual Builder ── -->
+  <div class="mp-tab-panel" id="mpt-builder">
+    <p class="math-popup-desc">Pick a template, fill in the boxes, and click Build → the LaTeX is generated for you.</p>
+
+    <div class="vb-section-title">Fractions &amp; Mixed Numbers</div>
+    <div class="vb-grid" id="vbGrid">
+      <div class="vb-card" onclick="openVB('simpleFrac')">
+        <div class="vb-preview" id="vbprev-simpleFrac"></div>
+        <div class="vb-label">Simple Fraction</div>
+      </div>
+      <div class="vb-card" onclick="openVB('mixedNum')">
+        <div class="vb-preview" id="vbprev-mixedNum"></div>
+        <div class="vb-label">Mixed Number</div>
+      </div>
+      <div class="vb-card" onclick="openVB('contFrac')">
+        <div class="vb-preview" id="vbprev-contFrac"></div>
+        <div class="vb-label">Continued Fraction</div>
+      </div>
+      <div class="vb-card" onclick="openVB('nestedFrac')">
+        <div class="vb-preview" id="vbprev-nestedFrac"></div>
+        <div class="vb-label">Nested Fraction</div>
+      </div>
+    </div>
+
+    <div class="vb-section-title">Powers, Roots &amp; Logs</div>
+    <div class="vb-grid">
+      <div class="vb-card" onclick="openVB('power')">
+        <div class="vb-preview" id="vbprev-power"></div>
+        <div class="vb-label">Power / Exponent</div>
+      </div>
+      <div class="vb-card" onclick="openVB('nthRoot')">
+        <div class="vb-preview" id="vbprev-nthRoot"></div>
+        <div class="vb-label">nth Root</div>
+      </div>
+      <div class="vb-card" onclick="openVB('logBase')">
+        <div class="vb-preview" id="vbprev-logBase"></div>
+        <div class="vb-label">Log base</div>
+      </div>
+    </div>
+
+    <div class="vb-section-title">Geometry &amp; Ratios</div>
+    <div class="vb-grid">
+      <div class="vb-card" onclick="openVB('angleRatio')">
+        <div class="vb-preview" id="vbprev-angleRatio"></div>
+        <div class="vb-label">Angle Ratio</div>
+      </div>
+      <div class="vb-card" onclick="openVB('segLen')">
+        <div class="vb-preview" id="vbprev-segLen"></div>
+        <div class="vb-label">Segment Length l(AB)</div>
+      </div>
+    </div>
+
+    <div class="vb-section-title">Sequences &amp; Series</div>
+    <div class="vb-grid">
+      <div class="vb-card" onclick="openVB('sigma')">
+        <div class="vb-preview" id="vbprev-sigma"></div>
+        <div class="vb-label">Summation Σ</div>
+      </div>
+      <div class="vb-card" onclick="openVB('apTerm')">
+        <div class="vb-preview" id="vbprev-apTerm"></div>
+        <div class="vb-label">AP / GP term</div>
+      </div>
+      <div class="vb-card" onclick="openVB('combination')">
+        <div class="vb-preview" id="vbprev-combination"></div>
+        <div class="vb-label">ⁿCᵣ / ⁿPᵣ</div>
+      </div>
+    </div>
+
+    <!-- Builder input panel -->
+    <div class="vb-inputs" id="vbInputs"></div>
+  </div><!-- /mpt-builder -->
+
+  <!-- ── Tab 3: Raw LaTeX ── -->
+  <div class="mp-tab-panel" id="mpt-latex">
+    <p class="math-popup-desc">Type LaTeX directly. Press <kbd>Enter</kbd> to insert.</p>
+  </div>
+
+  <!-- Shared: display mode + input + preview (always shown below tabs) -->
+  <div class="math-mode-row">
+    <input type="checkbox" id="mathDisplayMode">
+    <label for="mathDisplayMode" style="margin:0;font-size:.82rem;cursor:pointer">Display mode (centered block equation)</label>
+  </div>
+  <input type="text" class="math-latex-inp" id="mathLatexInp" placeholder="e.g.  \frac{\angle BAD}{\angle FCE}" oninput="updateMathPrev()">
+  <div class="math-prev" id="mathPrev">Preview…</div>
+  <div class="math-popup-btns">
+    <button class="mp-btn mp-cancel" onclick="closeMathPopup()">Cancel</button>
+    <button class="mp-btn mp-insert" onclick="commitMath()">Insert</button>
+  </div>
+</div>
+
+<!-- Hidden inputs -->
+<input type="file" id="fallbackInput" accept=".json" style="display:none" onchange="fallbackLoad(event)">
+<input type="file" id="imgInput" accept="image/*" multiple style="display:none" onchange="handleImageUpload(event)">
+<div class="toast" id="toast"></div>
+
+<!-- Libraries -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+
+<script>
+/* ════════════════════════════════════════════════════════════
+   STATE
+════════════════════════════════════════════════════════════ */
+let questions       = [];
+let counter         = 1;
+let selectedCorrect = '';
+let selectedDiff    = '';
+let selectedExamType= '';
+let examCategory    = '';
+let fileHandle      = null;
+const fsaSupported  = 'showSaveFilePicker' in window;
+
+const EXAM_TYPES = [
+  {key:'chapter',label:'Chapter Test'},{key:'fullTest',label:'Full Test'},
+  {key:'ca',label:'Current Affairs'},{key:'liveMock',label:'Live Mock'},
+];
+
+// richContent[fieldId] = array of nodes
+// node = {type:'text', html:''} | {type:'math', latex:'', display:bool} | {type:'image', name:'', dataUrl:''}
+const richContent = {};
+const FIELDS = ['question','optA','optB','optC','optD','explanation'];
+FIELDS.forEach(f => richContent[f] = []);
+
+let editorField    = null;  // which field is being edited
+let editorNodes    = [];    // working copy
+let savedRange     = null;  // saved caret position in doc
+let mathEditNodeIdx= null;  // index of math node being edited (null = new)
+let mathIsDisplay  = false;
+
+/* ════════════════════════════════════════════════════════════
+   UTILITY
+════════════════════════════════════════════════════════════ */
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function showToast(msg,color='#1a1d23'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.style.background=color;
+  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3200);
+}
+function flashSave(){
+  const el=document.getElementById('saveIndicator');
+  el.style.display='inline';el.style.color='#f59e0b';el.textContent='💾 Saving…';
+  setTimeout(()=>{el.style.color='#22c55e';el.textContent='✅ Saved';setTimeout(()=>el.style.display='none',1800);},450);
+}
+
+function renderKatex(latex, display=false, el){
+  try{ katex.render(latex, el, {displayMode:display, throwOnError:false}); }
+  catch(e){ el.textContent = latex; }
+}
+
+/* ════════════════════════════════════════════════════════════
+   FORM FIELD SELECTORS
+════════════════════════════════════════════════════════════ */
+function lockCategory(){
+  const v=document.getElementById('examCategory').value.trim();
+  if(!v)return;
+  examCategory=v;
+  document.getElementById('catInputMode').style.display='none';
+  document.getElementById('catLockedMode').style.display='flex';
+  document.getElementById('catLockedValue').textContent=v;
+  document.getElementById('examCategory').classList.remove('error');
+}
+function unlockCategory(){
+  document.getElementById('catInputMode').style.display='block';
+  document.getElementById('catLockedMode').style.display='none';
+  document.getElementById('examCategory').focus();
+}
+function selectExamType(key,btn){
+  selectedExamType=key;
+  document.querySelectorAll('#examTypeRow .toggle-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  document.getElementById('examTypeRow').classList.remove('error');
+  document.getElementById('subDescGroup').style.display=key==='ca'?'block':'none';
+  if(key!=='ca')document.getElementById('subjectDescription').value='';
+}
+function selectCorrect(opt,btn){
+  selectedCorrect=opt;
+  document.querySelectorAll('#correctRow .toggle-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  document.getElementById('correctRow').classList.remove('error');
+}
+function selectDiff(d,btn){
+  selectedDiff=d;
+  document.querySelectorAll('#diffRow .toggle-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  document.getElementById('diffRow').classList.remove('error');
+}
+
+/* ════════════════════════════════════════════════════════════
+   RICH EDITOR — OPEN / BUILD / CLOSE / APPLY
+════════════════════════════════════════════════════════════ */
+function openEditor(fieldId, label){
+  editorField = fieldId;
+  editorNodes = JSON.parse(JSON.stringify(richContent[fieldId]));
+  document.getElementById('reFieldBadge').textContent = label;
+
+  // If empty, start with one empty text paragraph
+  if(editorNodes.length === 0) editorNodes.push({type:'text', html:''});
+  else {
+    // If existing content ends with an image (or display math), ensure a new line after it
+    const last = editorNodes[editorNodes.length - 1];
+    if(last && (last.type === 'image' || (last.type === 'math' && last.display)))
+      editorNodes.push({type:'text', html:''});
+  }
+
+  buildDoc();
+  document.getElementById('reOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+
+  // Focus first paragraph
+  requestAnimationFrame(()=>{
+    const first = document.querySelector('#reDoc .doc-para-inner');
+    if(first){ first.focus(); placeCaretAtEnd(first); }
+  });
+}
+
+function closeEditor(){
+  closeMathPopup();
+  document.getElementById('reOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+  editorField = null;
+}
+
+function applyEditor(){
+  if(!editorField) return;
+  // Flush current doc state into editorNodes
+  flushDocToNodes();
+  // Remove trailing empty text nodes
+  const cleaned = editorNodes.filter(n => {
+    if(n.type==='text') return stripHtml(n.html).trim().length > 0;
+    return true;
+  });
+  richContent[editorField] = cleaned;
+  updateFieldPreview(editorField);
+  closeEditor();
+}
+
+/* ─── Flush doc DOM back to editorNodes ─── */
+function flushDocToNodes(){
+  const doc = document.getElementById('reDoc');
+  const newNodes = [];
+  doc.querySelectorAll('[data-node-idx]').forEach(el => {
+    const idx = parseInt(el.dataset.nodeIdx);
+    const type = el.dataset.nodeType;
+    if(type === 'para'){
+      // Extract HTML, turning math-atom spans back to math nodes inline
+      // We serialise as mixed array: parse the inner HTML
+      const inner = el.querySelector('.doc-para-inner');
+      if(inner) newNodes.push({type:'text', html: inner.innerHTML});
+    } else if(type === 'image'){
+      if(editorNodes[idx]) newNodes.push({...editorNodes[idx]});
+    } else if(type === 'math-block'){
+      if(editorNodes[idx]) newNodes.push({...editorNodes[idx]});
+    }
+  });
+  editorNodes = newNodes;
+}
+
+/* ════════════════════════════════════════════════════════════
+   BUILD DOCUMENT DOM
+════════════════════════════════════════════════════════════ */
+function buildDoc(){
+  const doc = document.getElementById('reDoc');
+  doc.innerHTML = '';
+
+  if(editorNodes.length === 0){
+    doc.innerHTML = `<div class="doc-empty">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      Use toolbar above to add text, math equations or images
+    </div>`;
+    return;
+  }
+
+  editorNodes.forEach((node, idx) => {
+    if(node.type === 'text'){
+      const wrap = document.createElement('div');
+      wrap.className = 'doc-para';
+      wrap.dataset.nodeIdx = idx;
+      wrap.dataset.nodeType = 'para';
+
+      const inner = document.createElement('div');
+      inner.className = 'doc-para-inner';
+      inner.contentEditable = 'true';
+      inner.dataset.ph = 'Type here… (use toolbar for math and images)';
+      // Set HTML (includes math-atom spans from previous edits)
+      inner.innerHTML = node.html || '';
+      inner.addEventListener('focus', ()=>{ wrap.style.zIndex='1'; });
+      inner.addEventListener('blur', ()=>{ wrap.style.zIndex=''; node.html = inner.innerHTML; });
+      inner.addEventListener('keydown', e => handleParaKeydown(e, idx));
+      // Strip styles on paste — always insert plain text
+      inner.addEventListener('paste', e => {
+        e.preventDefault();
+        const text = (e.clipboardData||window.clipboardData).getData('text/plain');
+        if(text) document.execCommand('insertText', false, text);
+      });
+
+      wrap.appendChild(inner);
+      doc.appendChild(wrap);
+    }
+
+    else if(node.type === 'math' && node.display){
+      const wrap = document.createElement('div');
+      wrap.className = 'doc-math-block';
+      wrap.dataset.nodeIdx = idx;
+      wrap.dataset.nodeType = 'math-block';
+      renderKatex(node.latex, true, wrap);
+
+      // Edit btn
+      const editBtn = document.createElement('button');
+      editBtn.className = 'doc-math-block-edit';
+      editBtn.title = 'Edit equation';
+      editBtn.textContent = '✏';
+      editBtn.onclick = e => { e.stopPropagation(); mathEditNodeIdx=idx; openMathPopup(true, node.latex); };
+
+      // Del btn
+      const delBtn = document.createElement('button');
+      delBtn.className = 'doc-math-block-del';
+      delBtn.textContent = '✕';
+      delBtn.onclick = e => { e.stopPropagation(); removeNode(idx); };
+
+      wrap.appendChild(editBtn);
+      wrap.appendChild(delBtn);
+      doc.appendChild(wrap);
+    }
+
+    else if(node.type === 'image'){
+      const wrap = document.createElement('div');
+      wrap.className = 'doc-image';
+      wrap.dataset.nodeIdx = idx;
+      wrap.dataset.nodeType = 'image';
+
+      const img = document.createElement('img');
+      img.src = node.dataUrl;
+      img.alt = node.name||'';
+
+      const cap = document.createElement('div');
+      cap.className = 'doc-image-cap';
+      cap.textContent = node.name||'';
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'doc-image-del';
+      delBtn.textContent = '✕';
+      delBtn.title = 'Remove image';
+      delBtn.onclick = e => { e.stopPropagation(); removeNode(idx); };
+
+      wrap.appendChild(img);
+      wrap.appendChild(cap);
+      wrap.appendChild(delBtn);
+      doc.appendChild(wrap);
+    }
+  }); // end editorNodes.forEach
+}
+
+function handleParaKeydown(e, idx){
+  if(e.key === 'Enter' && !e.shiftKey){
+    e.preventDefault();
+    flushDocToNodes();
+    editorNodes.splice(idx+1, 0, {type:'text', html:''});
+    buildDoc();
+    requestAnimationFrame(()=>{
+      const paras = document.querySelectorAll('#reDoc .doc-para-inner');
+      if(paras[idx+1]){ paras[idx+1].focus(); placeCaretAtEnd(paras[idx+1]); }
+    });
+    return;
+  }
+
+  if(e.key === 'Backspace'){
+    const inner = e.currentTarget || e.target.closest('.doc-para-inner');
+    if(!inner) return;
+    // Only act if caret is at the very start of this paragraph
+    const sel = window.getSelection();
+    if(!sel || sel.rangeCount===0) return;
+    const r = sel.getRangeAt(0);
+    if(r.startOffset !== 0 || !r.collapsed) return;
+    // Check nothing is before caret in the para
+    if(inner.textContent !== '' && r.startContainer !== inner && r.startContainer.previousSibling) return;
+
+    e.preventDefault();
+    flushDocToNodes();
+
+    if(idx === 0){
+      // First para — nothing to merge up into; if empty just ignore
+      return;
+    }
+
+    const prevNode = editorNodes[idx - 1];
+    const thisNode = editorNodes[idx];
+
+    if(prevNode && prevNode.type === 'text'){
+      // Merge this para's HTML into the previous text node
+      const prevHtml = prevNode.html || '';
+      const thisHtml = thisNode.type === 'text' ? (thisNode.html || '') : '';
+      prevNode.html = prevHtml + thisHtml;
+      editorNodes.splice(idx, 1);
+      buildDoc();
+      // Place caret at the join point in the previous para
+      requestAnimationFrame(()=>{
+        const paras = document.querySelectorAll('#reDoc .doc-para-inner');
+        const target = paras[idx-1];
+        if(!target) return;
+        target.focus();
+        // Try to place caret at the original end of prevHtml
+        const fullText = target.textContent;
+        try {
+          const treeWalker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+          let charCount = 0, node = null, offset = 0;
+          const prevPlain = stripHtml(prevHtml);
+          while(treeWalker.nextNode()){
+            const n = treeWalker.currentNode;
+            if(charCount + n.length >= prevPlain.length){
+              node = n; offset = prevPlain.length - charCount; break;
+            }
+            charCount += n.length;
+          }
+          if(node){ const nr = document.createRange(); nr.setStart(node,offset); nr.collapse(true); sel.removeAllRanges(); sel.addRange(nr); }
+          else placeCaretAtEnd(target);
+        } catch(_){ placeCaretAtEnd(target); }
+      });
+    } else if(prevNode && (prevNode.type === 'image' || prevNode.type === 'math')){
+      // Delete the previous image/math block
+      editorNodes.splice(idx-1, 1);
+      buildDoc();
+      requestAnimationFrame(()=>{
+        const paras = document.querySelectorAll('#reDoc .doc-para-inner');
+        const target = paras[Math.max(0, idx-1)];
+        if(target){ target.focus(); placeCaretAtEnd(target); }
+      });
+    }
+  }
+}
+
+function handleDocClick(e){
+  // Clicking a math-atom (inline) — edit it
+  const atom = e.target.closest('.math-atom');
+  if(atom){
+    e.preventDefault();
+    e.stopPropagation();
+    mathEditNodeIdx = 'inline:' + atom.dataset.atomId;
+    openMathPopup(false, atom.dataset.latex);
+  }
+}
+
+function removeNode(idx){
+  flushDocToNodes();
+  editorNodes.splice(idx,1);
+  if(editorNodes.length===0) editorNodes.push({type:'text',html:''});
+  buildDoc();
+}
+
+/* ════════════════════════════════════════════════════════════
+   TOOLBAR ACTIONS
+════════════════════════════════════════════════════════════ */
+function execCmd(cmd){
+  document.execCommand(cmd, false, null);
+}
+
+function triggerImageUpload(){
+  savedRange = saveRange();
+  document.getElementById('imgInput').value='';
+  document.getElementById('imgInput').click();
+}
+
+function compressImage(dataUrl, maxW, maxH, quality, callback){
+  const img = new Image();
+  img.onload = () => {
+    let w = img.naturalWidth, h = img.naturalHeight;
+    // Scale down keeping aspect ratio
+    if(w > maxW || h > maxH){
+      const ratio = Math.min(maxW/w, maxH/h);
+      w = Math.round(w*ratio); h = Math.round(h*ratio);
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, w, h);
+    callback(canvas.toDataURL('image/jpeg', quality));
+  };
+  img.src = dataUrl;
+}
+
+function handleImageUpload(event){
+  const files = Array.from(event.target.files);
+  if(!files.length) return;
+  flushDocToNodes();
+  // Insert at cursor: after the block that contained the cursor (no extra empty lines)
+  let insertIdx = getNodeIndexFromRange(savedRange);
+  insertIdx = insertIdx !== null ? insertIdx + 1 : editorNodes.length;
+
+  const pendingImages = [];
+  let loaded = 0;
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      compressImage(e.target.result, 600, 600, 0.55, compressed => {
+        pendingImages.push({type:'image', name:file.name, dataUrl:compressed});
+        loaded++;
+        if(loaded === files.length){
+          // Re-sync in case user edited while files were loading
+          flushDocToNodes();
+          insertIdx = getNodeIndexFromRange(savedRange);
+          insertIdx = insertIdx !== null ? insertIdx + 1 : editorNodes.length;
+          editorNodes.splice(insertIdx, 0, ...pendingImages);
+          // Only add a new line after image when it's at the end (so user can type)
+          const last = editorNodes[editorNodes.length - 1];
+          if(last && last.type === 'image') editorNodes.push({type:'text', html:''});
+          buildDoc();
+        }
+      });
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+/* ─── Quick math: always insert as inline atom in focused paragraph ─── */
+function insertQuickMath(latex){
+  // Find focused paragraph or last text node
+  let inner = document.querySelector('#reDoc .doc-para-inner:focus');
+  if(!inner){
+    // Fall back to last text paragraph
+    const all = document.querySelectorAll('#reDoc .doc-para-inner');
+    if(all.length) inner = all[all.length-1];
+  }
+  if(inner){
+    inner.focus();
+    insertMathAtom(inner, latex, false);
+    // Ensure the node.html is synced
+    const wrap = inner.closest('[data-node-idx]');
+    if(wrap){
+      const nodeIdx = parseInt(wrap.dataset.nodeIdx);
+      if(editorNodes[nodeIdx]) editorNodes[nodeIdx].html = inner.innerHTML;
+    }
+  } else {
+    // No paragraph at all — create one with the math inline
+    flushDocToNodes();
+    const atomSpan = `<span class="math-atom" contenteditable="false" data-latex="${latex.replace(/"/g,'&quot;')}" data-atom-id="a${++atomCounter}" title="${latex}"></span>`;
+    editorNodes.push({type:'text', html: atomSpan});
+    buildDoc();
+    // Render the atom
+    requestAnimationFrame(()=>{
+      document.querySelectorAll('.math-atom:not([data-rendered])').forEach(a=>{
+        renderKatex(a.dataset.latex, false, a);
+        a.insertAdjacentHTML('beforeend','<span class="math-atom-edit-hint">✏</span>');
+        a.dataset.rendered='1';
+      });
+    });
+  }
+}
+
+/* ════════════════════════════════════════════════════════════
+   MATH POPUP
+════════════════════════════════════════════════════════════ */
+function openMathPopup(isDisplay=false, existingLatex=''){
+  savedRange = saveRange();
+  mathIsDisplay = isDisplay;
+  document.getElementById('mathDisplayMode').checked = isDisplay;
+  document.getElementById('mathLatexInp').value = existingLatex || '';
+  updateMathPrev();
+  // Position popup in center (works in Ionic)
+  const pop = document.getElementById('mathPopup');
+  pop.style.top = '50%';
+  pop.style.left = '50%';
+  pop.style.transform = 'translate(-50%,-50%)';
+  pop.classList.add('open');
+  document.getElementById('mathBackdrop').classList.add('open');
+  setTimeout(()=>document.getElementById('mathLatexInp').focus(), 60);
+}
+
+/* ─── Toolbar/Symbol palette: append to math popup LaTeX field (same flow as Visual Builder / LaTeX tab) ─── */
+function appendToMathPopupAndOpen(latex){
+  const inp = document.getElementById('mathLatexInp');
+  const pop = document.getElementById('mathPopup');
+  const isOpen = pop && pop.classList.contains('open');
+  if(isOpen){
+    const s = inp.selectionStart;
+    inp.value = inp.value.substring(0, s) + latex + inp.value.substring(inp.selectionEnd);
+    inp.selectionStart = inp.selectionEnd = s + latex.length;
+  } else {
+    openMathPopup(false, latex);
+    return;
+  }
+  updateMathPrev();
+  inp.focus();
+}
+
+function closeMathPopup(){
+  document.getElementById('mathPopup').classList.remove('open');
+  document.getElementById('mathBackdrop').classList.remove('open');
+  mathEditNodeIdx = null;
+}
+
+function updateMathPrev(){
+  const latex = document.getElementById('mathLatexInp').value.trim();
+  const display = document.getElementById('mathDisplayMode').checked;
+  const prev = document.getElementById('mathPrev');
+  prev.innerHTML = '';
+  if(!latex){ prev.textContent='Preview…'; return; }
+  try{ katex.render(latex, prev, {displayMode:display, throwOnError:false}); }
+  catch(e){ prev.textContent='Invalid LaTeX…'; }
+}
+
+function commitMath(){
+  const latex = document.getElementById('mathLatexInp').value.trim();
+  if(!latex){ closeMathPopup(); return; }
+  const display = document.getElementById('mathDisplayMode').checked;
+
+  if(mathEditNodeIdx !== null){
+    if(typeof mathEditNodeIdx === 'string' && mathEditNodeIdx.startsWith('inline:')){
+      // Edit inline atom
+      const atomId = mathEditNodeIdx.split(':')[1];
+      const atom = document.querySelector(`.math-atom[data-atom-id="${atomId}"]`);
+      if(atom){
+        atom.dataset.latex = latex;
+        atom.innerHTML = '';
+        renderKatex(latex, false, atom);
+        atom.insertAdjacentHTML('beforeend','<span class="math-atom-edit-hint">✏</span>');
+        // update node.html for the parent para
+        const inner = atom.closest('.doc-para-inner');
+        if(inner){ const idx=parseInt(atom.closest('[data-node-idx]').dataset.nodeIdx); editorNodes[idx].html=inner.innerHTML; }
+      }
+    } else {
+      // Edit display math block node
+      flushDocToNodes();
+      editorNodes[mathEditNodeIdx] = {type:'math', latex, display};
+      buildDoc();
+    }
+  } else {
+    // New insertion — use saved cursor position (saved when popup opened)
+    if(display){
+      // Display math: insert after the block that contained the cursor
+      let insertIdx = editorNodes.length;
+      const nodeIdx = getNodeIndexFromRange(savedRange);
+      if(nodeIdx !== null) insertIdx = nodeIdx + 1;
+      flushDocToNodes();
+      editorNodes.splice(insertIdx, 0, {type:'math', latex, display:true});
+      const after = editorNodes[insertIdx+1];
+      if(!after || after.type !== 'text'){
+        editorNodes.splice(insertIdx+1, 0, {type:'text', html:''});
+      }
+      buildDoc();
+      requestAnimationFrame(()=>{
+        const paras = document.querySelectorAll('#reDoc .doc-para-inner');
+        if(paras[insertIdx]) paras[insertIdx].focus();
+      });
+    } else {
+      // Inline math — insert at saved cursor position
+      restoreRange(savedRange);
+      let inner = getParagraphContainingRange(savedRange);
+      if(!inner){
+        const all = document.querySelectorAll('#reDoc .doc-para-inner');
+        inner = all.length ? all[all.length-1] : null;
+      }
+      if(inner){
+        insertMathAtom(inner, latex, false);
+        const wrap = inner.closest('[data-node-idx]');
+        if(wrap && editorNodes[parseInt(wrap.dataset.nodeIdx)]) editorNodes[parseInt(wrap.dataset.nodeIdx)].html = inner.innerHTML;
+      }
+    }
+  }
+
+  closeMathPopup();
+}
+
+/* ─── Insert a math-atom span at cursor position ─── */
+let atomCounter = 0;
+function insertMathAtom(containerEl, latex, display){
+  const atomId = 'a' + (++atomCounter);
+  const span = document.createElement('span');
+  span.className = 'math-atom';
+  span.contentEditable = 'false';
+  span.dataset.latex = latex;
+  span.dataset.atomId = atomId;
+  span.title = 'Click to edit: ' + latex;
+  renderKatex(latex, false, span);
+  span.insertAdjacentHTML('beforeend','<span class="math-atom-edit-hint">✏</span>');
+
+  // Insert at cursor
+  const sel = window.getSelection();
+  if(sel && sel.rangeCount > 0){
+    const r = sel.getRangeAt(0);
+    if(containerEl.contains(r.commonAncestorContainer)){
+      r.deleteContents();
+      r.insertNode(span);
+      // Move caret after the span
+      r.setStartAfter(span);
+      r.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(r);
+      return;
+    }
+  }
+  // Fallback: append
+  containerEl.appendChild(span);
+  placeCaretAtEnd(containerEl);
+}
+
+/* ─── Caret helpers ─── */
+function saveRange(){
+  const sel = window.getSelection();
+  if(sel && sel.rangeCount > 0) return sel.getRangeAt(0).cloneRange();
+  return null;
+}
+function restoreRange(range){
+  if(!range) return;
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+}
+/** Paragraph (.doc-para-inner) that contains the start of the range, or null */
+function getParagraphContainingRange(range){
+  if(!range) return null;
+  const node = range.startContainer.nodeType === 3 ? range.startContainer.parentElement : range.startContainer;
+  return node && node.closest ? node.closest('#reDoc .doc-para-inner') : null;
+}
+/** editorNodes index of the block that contains the range (for insert-after index, use return + 1) */
+function getNodeIndexFromRange(range){
+  if(!range) return null;
+  const node = range.startContainer.nodeType === 3 ? range.startContainer.parentElement : range.startContainer;
+  const wrap = node && node.closest ? node.closest('#reDoc [data-node-idx]') : null;
+  return wrap ? parseInt(wrap.dataset.nodeIdx, 10) : null;
+}
+function placeCaretAtEnd(el){
+  el.focus();
+  const r = document.createRange();
+  r.selectNodeContents(el);
+  r.collapse(false);
+  const s = window.getSelection();
+  s.removeAllRanges();
+  s.addRange(r);
+}
+
+/* ════════════════════════════════════════════════════════════
+   FIELD PREVIEW (form-level, after applying editor)
+════════════════════════════════════════════════════════════ */
+function updateFieldPreview(fieldId){
+  const nodes = richContent[fieldId];
+  const preview = document.getElementById('rfp_'+fieldId);
+  const rfEl    = document.getElementById('rf_'+fieldId);
+  if(!preview || !rfEl) return;
+
+  if(!nodes || nodes.length === 0){
+    preview.innerHTML = '';
+    rfEl.classList.remove('has-rich');
+    return;
+  }
+
+  let html = '';
+  nodes.forEach(node => {
+    if(node.type === 'text'){
+      // Render text with inline math-atoms as rendered KaTeX
+      const tmp = document.createElement('div');
+      tmp.innerHTML = node.html || '';
+      // Replace math-atom spans with rendered KaTeX
+      tmp.querySelectorAll('.math-atom').forEach(atom => {
+        const s = document.createElement('span');
+        s.className = 'math-chip';
+        renderKatex(atom.dataset.latex, false, s);
+        atom.replaceWith(s);
+      });
+      html += '<span>' + tmp.innerHTML + '</span> ';
+    } else if(node.type === 'math'){
+      if(node.display){
+        const d = document.createElement('div');
+        d.className = 'preview-img-block';
+        renderKatex(node.latex, true, d);
+        html += d.outerHTML;
+      } else {
+        const s = document.createElement('span');
+        s.className = 'math-chip';
+        renderKatex(node.latex, false, s);
+        html += s.outerHTML + ' ';
+      }
+    } else if(node.type === 'image'){
+      html += `<div class="preview-img-block">
+        <img src="${node.dataUrl}" alt="${esc(node.name||'')}">
+        <div class="preview-img-cap">${esc(node.name||'')}</div>
+      </div>`;
+    }
+  });
+
+  preview.innerHTML = html;
+  rfEl.classList.add('has-rich');
+}
+
+/* ════════════════════════════════════════════════════════════
+   NODES → FLAT TEXT + IMAGE LIST
+   Produces: { text: "some text {img:1} latex ...", images: ["data:..."] }
+   Images are stored separately keyed per field; text uses {img:N} placeholder.
+════════════════════════════════════════════════════════════ */
+function fieldToStorable(nodes){
+  const images = [];
+  let text = '';
+  (nodes||[]).forEach(n=>{
+    if(n.type==='text'){
+      // Extract plain text + inline latex atoms
+      const tmp = document.createElement('div');
+      tmp.innerHTML = n.html||'';
+      tmp.querySelectorAll('.math-atom').forEach(a=>{
+        a.replaceWith(`{{latex:${a.dataset.latex}}}`);
+      });
+      text += tmp.textContent||'';
+    } else if(n.type==='math'){
+      // Block display math
+      text += ` {{latex:${n.latex}}} `;
+    } else if(n.type==='image'){
+      images.push(n.dataUrl||'');
+      text += ` {img:${images.length}} `;
+    }
+  });
+  return { text: text.replace(/\s+/g,' ').trim(), images };
+}
+
+/* Rebuild plain readable text (for queue display) */
+function nodesToPlain(nodes){
+  return (nodes||[]).map(n=>{
+    if(n.type==='text') return stripHtml(n.html||'');
+    if(n.type==='math') return n.display ? `[${n.latex}]` : `(${n.latex})`;
+    if(n.type==='image') return `[img]`;
+    return '';
+  }).join(' ').replace(/\s+/g,' ').trim();
+}
+
+function stripHtml(html){
+  const t = document.createElement('div');
+  t.innerHTML = html;
+  // Replace math-atom with latex text
+  t.querySelectorAll('.math-atom').forEach(a => {
+    a.replaceWith(`(${a.dataset.latex})`);
+  });
+  return t.textContent || '';
+}
+
+function fieldHasContent(id){
+  const n = richContent[id];
+  return n && n.some(node=>{
+    if(node.type==='text') return stripHtml(node.html).trim().length>0;
+    return true;
+  });
+}
+
+/* ════════════════════════════════════════════════════════════
+   VALIDATION
+════════════════════════════════════════════════════════════ */
+function validate(){
+  let ok=true;
+  const markField=(id,bad)=>{ document.getElementById(id).classList.toggle('error',bad); if(bad)ok=false; };
+  const markWrap=(id,bad)=>{ document.getElementById(id).classList.toggle('error',bad); if(bad)ok=false; };
+  const markRichField=(rfId,bad)=>{ document.getElementById(rfId).classList.toggle('error',bad); if(bad)ok=false; };
+  const markRow=(id,bad)=>{ document.getElementById(id).classList.toggle('error',bad); if(bad)ok=false; };
+
+  const catVal=document.getElementById('examCategory').value.trim();
+  if(!catVal){ document.getElementById('examCategory').classList.add('error'); unlockCategory(); ok=false; }
+  else document.getElementById('examCategory').classList.remove('error');
+
+  const noQ = !fieldHasContent('question');
+  markRichField('rf_question', noQ); if(noQ) ok=false;
+
+  markField('subject', !document.getElementById('subject').value.trim());
+
+  const noExp = !fieldHasContent('explanation');
+  markRichField('rf_explanation', noExp); if(noExp) ok=false;
+
+  const noA=!fieldHasContent('optA'),noB=!fieldHasContent('optB'),noC=!fieldHasContent('optC'),noD=!fieldHasContent('optD');
+  markWrap('wrapA',noA);markWrap('wrapB',noB);markWrap('wrapC',noC);markWrap('wrapD',noD);
+  if(noA||noB||noC||noD) ok=false;
+
+  markRow('examTypeRow',!selectedExamType);
+  markRow('correctRow',!selectedCorrect);
+  markRow('diffRow',!selectedDiff);
+  if(selectedExamType==='ca') markField('subjectDescription',!document.getElementById('subjectDescription').value.trim());
+  return ok;
+}
+
+/* ════════════════════════════════════════════════════════════
+   ADD QUESTION
+════════════════════════════════════════════════════════════ */
+let editingIndex = -1; // -1 = new question, ≥0 = editing existing
+
+function editQuestion(idx){
+  const q = questions[idx];
+  if(!q) return;
+  editingIndex = idx;
+
+  // Restore form fields
+  document.getElementById('examCategory').value = q.examCategory||'';
+  lockCategory();
+  document.getElementById('subject').value = q.subject||'';
+  document.getElementById('subjectDescription').value = q.subjectDescription||'';
+
+  // Exam type
+  selectedExamType = q.examType||'';
+  document.querySelectorAll('.toggle-btn.et').forEach(b=>{
+    b.classList.toggle('selected', b.onclick.toString().includes(`'${selectedExamType}'`));
+  });
+  // Easier — find by data
+  document.querySelectorAll('.toggle-btn.et').forEach(b=>{
+    const m = b.getAttribute('onclick').match(/'([^']+)'/);
+    if(m) b.classList.toggle('selected', m[1]===selectedExamType);
+  });
+  if(selectedExamType==='ca') document.getElementById('subDescGroup').style.display='block';
+
+  // Correct answer
+  selectedCorrect = q.correctOption||'';
+  document.querySelectorAll('.toggle-btn.ca').forEach(b=>{
+    const m = b.getAttribute('onclick').match(/'([^']+)'/);
+    if(m) b.classList.toggle('selected', m[1]===selectedCorrect);
+  });
+
+  // Difficulty
+  selectedDiff = q.difficulty||'';
+  document.querySelectorAll('.toggle-btn.easy, .toggle-btn.medium, .toggle-btn.hard').forEach(b=>{
+    const m = b.getAttribute('onclick').match(/'([^']+)'/);
+    if(m) b.classList.toggle('selected', m[1]===selectedDiff);
+  });
+
+  // Restore rich content from _rich (editor round-trip data)
+  const rc = q._rich || {};
+  FIELDS.forEach(fid=>{
+    richContent[fid] = rc[fid] ? JSON.parse(JSON.stringify(rc[fid])) : [];
+    updateFieldPreview(fid);
+  });
+
+  // Update add button to say "Update"
+  const addBtn = document.querySelector('.btn-add');
+  if(addBtn){ addBtn.textContent='💾 Update Question'; addBtn.style.background='linear-gradient(135deg,#f59e0b,#d97706)'; }
+
+  // Scroll to top of form
+  document.getElementById('app').scrollIntoView({behavior:'smooth'});
+  showToast(`✏️ Editing question #${idx+1} — make changes and click Update`,'#6366f1');
+}
+
+function nodesHaveLatex(nodes){
+  if(!nodes) return false;
+  for(const n of nodes){
+    if(n.type==='math') return true;
+    if(n.type==='text' && n.html && n.html.includes('data-latex=')) return true;
+  }
+  return false;
+}
+
+async function addQuestion(){
+  if(!validate()){ showToast('⚠️ Please fill all required fields.','#ef4444'); return; }
+  lockCategory();
+  examCategory = document.getElementById('examCategory').value.trim();
+
+  const hasLatex = FIELDS.some(fid => nodesHaveLatex(richContent[fid]));
+
+  // Serialize each field to {text, images:[]}
+  const s = {};
+  FIELDS.forEach(fid => { s[fid] = fieldToStorable(richContent[fid]); });
+
+  // Counter suffix for uniqueness
+  const suffix = editingIndex < 0
+    ? ` (NEWCH${counter++})`
+    : (questions[editingIndex]?.question?.match(/\(NEWCH\d+\)/)?.[0] || ` (NEWCH${counter++})`);
+
+  const qData = {
+    examCategory,
+    question:     s.question.text + suffix,
+    subject:      document.getElementById('subject').value.trim(),
+    subjectDescription: document.getElementById('subjectDescription').value.trim(),
+    examType:     selectedExamType,
+    optionA:      s.optA.text,
+    optionB:      s.optB.text,
+    optionC:      s.optC.text,
+    optionD:      s.optD.text,
+    correctOption: selectedCorrect,
+    explanation:  s.explanation.text,
+    difficulty:   selectedDiff,
+    hasLatex,
+    // Flat image map — only fields that actually have images
+    images: Object.fromEntries(
+      Object.entries({
+        question:    s.question.images,
+        optionA:     s.optA.images,
+        optionB:     s.optB.images,
+        optionC:     s.optC.images,
+        optionD:     s.optD.images,
+        explanation: s.explanation.images,
+      }).filter(([,imgs]) => imgs.length > 0)
+    ),
+    // Keep richContent for editor round-trip (load back into editor fields when editing)
+    _rich: Object.fromEntries(
+      FIELDS.filter(fid => fieldHasContent(fid))
+            .map(fid => [fid, JSON.parse(JSON.stringify(richContent[fid]))])
+    ),
+  };
+  // If no images at all, omit empty object
+  if(Object.keys(qData.images).length === 0) delete qData.images;
+
+  if(editingIndex >= 0){
+    questions[editingIndex] = qData;
+    showToast(`✅ Question #${editingIndex+1} updated!`,'#22c55e');
+  } else {
+    questions.push(qData);
+    if(fileHandle) showToast('✅ Question added & saved!','#22c55e');
+  }
+
+  flashSave();
+  await writeToDisk();
+  renderQueue();
+  clearForm();
+}
+
+/* ════════════════════════════════════════════════════════════
+   CLEAR
+════════════════════════════════════════════════════════════ */
+function clearForm(){
+  editingIndex = -1;
+  const addBtn = document.querySelector('.btn-add');
+  if(addBtn){ addBtn.textContent='+ Add Question'; addBtn.style.background=''; }
+  ['subject','subjectDescription'].forEach(id=>{ document.getElementById(id).value=''; document.getElementById(id).classList.remove('error'); });
+  ['wrapA','wrapB','wrapC','wrapD'].forEach(id=>document.getElementById(id).classList.remove('error'));
+  ['examTypeRow','correctRow','diffRow'].forEach(id=>document.getElementById(id).classList.remove('error'));
+  ['rf_question','rf_optA','rf_optB','rf_optC','rf_optD','rf_explanation'].forEach(id=>{ const el=document.getElementById(id); if(el){el.classList.remove('error','has-rich');} });
+  selectedCorrect='';selectedDiff='';selectedExamType='';
+  document.querySelectorAll('.toggle-btn').forEach(b=>b.classList.remove('selected'));
+  document.getElementById('subDescGroup').style.display='none';
+  FIELDS.forEach(f=>{ richContent[f]=[]; updateFieldPreview(f); });
+}
+
+/* ════════════════════════════════════════════════════════════
+   QUEUE SEARCH + PAGINATION
+════════════════════════════════════════════════════════════ */
+const PAGE_SIZE = 10;
+let currentPage = 1;
+let queueSearchTerm = '';
+
+function onQueueSearch(){
+  queueSearchTerm = document.getElementById('queueSearch').value.toLowerCase();
+  document.getElementById('queueSearchClear').style.display = queueSearchTerm ? 'block' : 'none';
+  currentPage = 1;
+  renderQueue();
+}
+function clearQueueSearch(){
+  document.getElementById('queueSearch').value = '';
+  queueSearchTerm = '';
+  document.getElementById('queueSearchClear').style.display = 'none';
+  currentPage = 1;
+  renderQueue();
+}
+function goToPage(p){ currentPage = p; renderQueue(); document.getElementById('queueList').scrollIntoView({behavior:'smooth',block:'nearest'}); }
+
+/* ════════════════════════════════════════════════════════════
+   QUEUE & ANALYTICS
+════════════════════════════════════════════════════════════ */
+function buildRichPreviewHTML(nodes){
+  if(!nodes||!nodes.length) return '';
+  let html='<div class="queue-rich-preview">';
+  nodes.forEach(node=>{
+    if(node.type==='text'){
+      const tmp=document.createElement('div');
+      tmp.innerHTML=node.html||'';
+      tmp.querySelectorAll('.math-atom').forEach(atom=>{
+        const s=document.createElement('span');
+        s.className='qrp-math';
+        try{katex.render(atom.dataset.latex,s,{displayMode:false,throwOnError:false});}catch(e){s.textContent=atom.dataset.latex;}
+        atom.replaceWith(s);
+      });
+      const txt=tmp.innerHTML.trim();
+      if(txt) html+=`<span class="qrp-text">${txt}</span>`;
+    } else if(node.type==='math'){
+      if(node.display){
+        const d=document.createElement('div');
+        d.className='qrp-display';
+        try{katex.render(node.latex,d,{displayMode:true,throwOnError:false});}catch(e){d.textContent=node.latex;}
+        html+=d.outerHTML;
+      } else {
+        const s=document.createElement('span');
+        s.className='qrp-math';
+        try{katex.render(node.latex,s,{displayMode:false,throwOnError:false});}catch(e){s.textContent=node.latex;}
+        html+=s.outerHTML;
+      }
+    } else if(node.type==='image'){
+      html+=`<img class="qrp-img" src="${node.dataUrl}" alt="${esc(node.name||'')}">`;
+    }
+  });
+  return html+'</div>';
+}
+
+function renderQueue(){
+  const list = document.getElementById('queueList');
+  const pgEl = document.getElementById('queuePagination');
+  document.getElementById('countBadge').textContent = questions.length;
+
+  if(!questions.length){
+    list.innerHTML = '<div class="empty-state">No questions yet — fill the form above and click "Add Question".</div>';
+    pgEl.innerHTML = '';
+    renderAnalytics();
+    return;
+  }
+
+  // Filter by search
+  const filtered = queueSearchTerm
+    ? questions.map((q,i)=>({q,i})).filter(({q})=>{
+        const plain = (q.question||'').toLowerCase();
+        const subject = (q.subject||'').toLowerCase();
+        return plain.includes(queueSearchTerm) || subject.includes(queueSearchTerm);
+      })
+    : questions.map((q,i)=>({q,i}));
+
+  if(!filtered.length){
+    list.innerHTML = `<div class="queue-empty-search">🔍 No questions match "<strong>${esc(queueSearchTerm)}</strong>"</div>`;
+    pgEl.innerHTML = '';
+    renderAnalytics();
+    return;
+  }
+
+  // Paginate
+  const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
+  if(currentPage > totalPages) currentPage = totalPages;
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const pageItems = filtered.slice(start, start + PAGE_SIZE);
+
+  const eLabel = k => (EXAM_TYPES.find(e=>e.key===k)||{label:k}).label;
+  const dClass = d => d==='Easy'?'chip-easy':d==='Medium'?'chip-medium':'chip-hard';
+
+  list.innerHTML = pageItems.map(({q, i}) => {
+    const rc = q._rich || {};
+    const hasRich = Object.keys(rc).length > 0;
+    const richQ = rc.question ? buildRichPreviewHTML(rc.question) : '';
+    const globalIdx = i;
+    return `<div class="queue-item" style="flex-direction:column;align-items:stretch;gap:6px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+        <div class="queue-item-text" style="flex:1">
+          <div style="font-size:.72rem;color:#a0a6b1;font-family:'JetBrains Mono',monospace;margin-bottom:3px">#${globalIdx+1}</div>
+          ${richQ || `<span>${esc(q.question)}</span>`}
+          <div class="queue-chips" style="margin-top:6px">
+            ${q.examCategory?`<span class="chip chip-sub">${esc(q.examCategory)}</span>`:''}
+            <span class="chip chip-et">${eLabel(q.examType)}</span>
+            <span class="chip ${dClass(q.difficulty)}">${q.difficulty}</span>
+            <span style="font-size:.72rem;color:#818794">Ans: <strong>${q.correctOption}</strong></span>
+            ${hasRich?'<span class="chip chip-rich">✏️ Rich</span>':''}
+            ${q.hasLatex?'<span class="chip" style="background:#ede9fe;color:#6d28d9">∑ LaTeX</span>':''}
+            ${q.images&&Object.keys(q.images).length?`<span class="chip" style="background:#fff7ed;color:#c2410c">🖼 ${Object.values(q.images).reduce((s,a)=>s+a.length,0)} img</span>`:''}
+          </div>
+          <div class="queue-item-meta">${esc(q.subject)}${q.subjectDescription?' · '+esc(q.subjectDescription):''}</div>
+        </div>
+        <div class="queue-item-actions">
+          <button class="queue-edit-btn" onclick="editQuestion(${globalIdx})">✏️ Edit</button>
+          <button class="remove-btn" onclick="removeQ(${globalIdx})">✕</button>
+        </div>
+      </div>
+      ${rc.optA||rc.optB||rc.optC||rc.optD ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:2px">
+        ${['A','B','C','D'].map(opt=>{
+          const fn='opt'+opt;
+          const sel=q.correctOption===opt;
+          return `<div style="background:${sel?'#dcfce7':'#f8f9fb'};border:1.5px solid ${sel?'#86efac':'#e2e5ea'};border-radius:8px;padding:4px 8px;font-size:.8rem;display:flex;align-items:baseline;gap:4px">
+            <span style="font-weight:700;color:${sel?'#15803d':'#6366f1'};flex-shrink:0">${opt}${sel?' ✓':''}</span>
+            ${rc[fn]?buildRichPreviewHTML(rc[fn]).replace('class="queue-rich-preview"','style="display:inline-flex;flex-wrap:wrap;gap:2px 3px;align-items:baseline;font-size:.85em"'):esc(q['option'+opt]||'')}
+          </div>`;
+        }).join('')}
+      </div>` : ''}
+    </div>`;
+  }).join('');
+
+  // Pagination controls
+  if(totalPages <= 1){ pgEl.innerHTML=''; }
+  else {
+    let pg = '';
+    pg += `<button class="pg-btn" onclick="goToPage(${currentPage-1})" ${currentPage===1?'disabled':''}>‹</button>`;
+    // smart page range
+    const range = [];
+    for(let p=1;p<=totalPages;p++){
+      if(p===1||p===totalPages||Math.abs(p-currentPage)<=2) range.push(p);
+      else if(range[range.length-1]!=='…') range.push('…');
+    }
+    range.forEach(p=>{
+      if(p==='…') pg+=`<span class="pg-info">…</span>`;
+      else pg+=`<button class="pg-btn ${p===currentPage?'active':''}" onclick="goToPage(${p})">${p}</button>`;
+    });
+    pg += `<button class="pg-btn" onclick="goToPage(${currentPage+1})" ${currentPage===totalPages?'disabled':''}>›</button>`;
+    pg += `<span class="pg-info">${filtered.length} question${filtered.length!==1?'s':''}</span>`;
+    pgEl.innerHTML = pg;
+  }
+
+  renderAnalytics();
+}
+
+
+function renderAnalytics(){
+  const panel=document.getElementById('analyticsCard');
+  const content=document.getElementById('analyticsContent');
+  if(!questions.length){ panel.style.display='none'; return; }
+  panel.style.display='block';
+  const total=questions.length;
+  const eLabel=k=>(EXAM_TYPES.find(e=>e.key===k)||{label:k}).label;
+  const byCat={},byType={},byDiff={Easy:0,Medium:0,Hard:0},bySub={};
+  questions.forEach(q=>{
+    byCat[q.examCategory||'—']=(byCat[q.examCategory||'—']||0)+1;
+    byType[eLabel(q.examType)]=(byType[eLabel(q.examType)]||0)+1;
+    if(byDiff.hasOwnProperty(q.difficulty))byDiff[q.difficulty]++;
+    bySub[q.subject]=(bySub[q.subject]||0)+1;
+  });
+  const rows=(obj,cf)=>Object.entries(obj).sort((a,b)=>b[1]-a[1]).map(([l,c])=>`
+    <div class="stat-row"><span class="stat-label">${esc(l)}</span><span class="stat-count">${c}</span></div>
+    <div class="stat-bar-wrap"><div class="stat-bar ${cf?cf(l):'bar-indigo'}" style="width:${Math.round(c/total*100)}%"></div></div>`).join('');
+  content.innerHTML=`
+    <div class="total-hero"><div class="total-hero-num">${total}</div><div class="total-hero-lbl">Total Questions</div></div>
+    <div class="diff-dots">
+      <div class="diff-dot dot-easy"><span>${byDiff.Easy}</span>Easy</div>
+      <div class="diff-dot dot-medium"><span>${byDiff.Medium}</span>Medium</div>
+      <div class="diff-dot dot-hard"><span>${byDiff.Hard}</span>Hard</div>
+    </div>
+    <div class="analytics-grid" style="margin-top:14px">
+      <div class="stat-block"><div class="stat-block-title">By Category</div>${rows(byCat)}</div>
+      <div class="stat-block"><div class="stat-block-title">By Exam Type</div>${rows(byType)}</div>
+    </div>
+    ${Object.keys(bySub).length>1?`<div class="stat-block" style="margin-top:12px"><div class="stat-block-title">By Subject</div>${rows(bySub,()=>'bar-sky')}</div>`:''}`;
+}
+
+async function removeQ(i){
+  if(!confirm('Remove this question?'))return;
+  questions.splice(i,1);flashSave();await writeToDisk();renderQueue();
+}
+
+/* ════════════════════════════════════════════════════════════
+   FILE SYSTEM
+════════════════════════════════════════════════════════════ */
+async function createNewFile(){
+  try{
+    if(fsaSupported){ fileHandle=await window.showSaveFilePicker({suggestedName:'quiz_progress.json',types:[{description:'JSON',accept:{'application/json':['.json']}}]}); questions=[];counter=1;await writeToDisk();openApp(fileHandle.name);showToast('✅ File created!','#22c55e'); }
+    else{ questions=[];counter=1;fileHandle=null;openApp('quiz_progress.json');document.getElementById('warnBanner').style.display='block'; }
+  }catch(e){if(e.name!=='AbortError')showToast('❌ '+e.message,'#ef4444');}
+}
+async function openExistingFile(){
+  try{
+    if(fsaSupported){ const[h]=await window.showOpenFilePicker({types:[{description:'JSON',accept:{'application/json':['.json']}}]});fileHandle=h;const text=await(await h.getFile()).text();loadPayload(JSON.parse(text));openApp(h.name); }
+    else document.getElementById('fallbackInput').click();
+  }catch(e){if(e.name!=='AbortError')showToast('❌ '+e.message,'#ef4444');}
+}
+function fallbackLoad(event){
+  const f=event.target.files[0];if(!f)return;
+  const r=new FileReader();r.onload=e=>{try{loadPayload(JSON.parse(e.target.result));fileHandle=null;openApp(f.name);document.getElementById('warnBanner').style.display='block';}catch{showToast('❌ Invalid JSON','#ef4444');}};
+  r.readAsText(f);event.target.value='';
+}
+function loadPayload(payload){
+  if(!Array.isArray(payload.questions))throw new Error('Invalid file');
+  questions=payload.questions;counter=payload.counter||(questions.length+1);
+  if(payload.examCategory){examCategory=payload.examCategory;document.getElementById('examCategory').value=examCategory;lockCategory();}
+  else if(questions.length>0&&questions[0].examCategory){examCategory=questions[0].examCategory;document.getElementById('examCategory').value=examCategory;lockCategory();}
+  showToast(questions.length>0?`📂 Loaded ${questions.length} question(s).`:'📄 Empty file.','#22c55e');
+}
+function openApp(filename){
+  document.getElementById('gate').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('fileBar').style.display='flex';
+  document.getElementById('fileBarText').textContent=`📄 ${filename}`;
+  renderQueue();
+}
+function switchFile(){
+  if(!confirm('Switch file?'))return;
+  questions=[];counter=1;selectedCorrect='';selectedDiff='';selectedExamType='';examCategory='';fileHandle=null;
+  document.getElementById('examCategory').value='';unlockCategory();
+  document.getElementById('app').style.display='none';
+  document.getElementById('gate').style.display='flex';
+  document.getElementById('fileBar').style.display='none';
+  document.getElementById('warnBanner').style.display='none';
+}
+async function writeToDisk(){
+  const payload=JSON.stringify({examCategory,counter,questions},null,2);
+  if(fileHandle){const w=await fileHandle.createWritable();await w.write(payload);await w.close();}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([payload],{type:'application/json'}));a.download='quiz_progress.json';a.click();URL.revokeObjectURL(a.href);}
+}
+
+/* ════════════════════════════════════════════════════════════
+   INIT
+════════════════════════════════════════════════════════════ */
+/* ════════════════════════════════════════════════════════════
+   MATH POPUP TABS
+════════════════════════════════════════════════════════════ */
+function switchMpTab(id, btn){
+  document.querySelectorAll('.mp-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.mp-tab-panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('mpt-'+id).classList.add('active');
+}
+
+/* ════════════════════════════════════════════════════════════
+   VISUAL BUILDER
+════════════════════════════════════════════════════════════ */
+const VB_TEMPLATES = {
+  simpleFrac:{
+    preview:'\\frac{a}{b}',
+    fields:[
+      {id:'num',label:'Numerator',placeholder:'e.g. 3'},
+      {id:'den',label:'Denominator',placeholder:'e.g. 4'}
+    ],
+    build:v=>`\\frac{${v.num||'a'}}{${v.den||'b'}}`
+  },
+  mixedNum:{
+    preview:'3\\frac{1}{3}',
+    fields:[
+      {id:'whole',label:'Whole number',placeholder:'e.g. 3'},
+      {id:'num',label:'Numerator',placeholder:'e.g. 1'},
+      {id:'den',label:'Denominator',placeholder:'e.g. 3'}
+    ],
+    build:v=>`${v.whole||'3'}\\frac{${v.num||'1'}}{${v.den||'3'}}`
+  },
+  contFrac:{
+    preview:'x+\\cfrac{1}{1+\\cfrac{1}{3+\\frac{1}{2}}}',
+    fields:[
+      {id:'a',label:'Whole part (x)',placeholder:'e.g. x or 1'},
+      {id:'b',label:'Level-1 numerator',placeholder:'e.g. 1'},
+      {id:'c',label:'Level-1 denom start',placeholder:'e.g. 1+'},
+      {id:'d',label:'Level-2 num',placeholder:'e.g. 1'},
+      {id:'e',label:'Level-2 denom',placeholder:'e.g. 3+\\frac{1}{2}'}
+    ],
+    build:v=>`${v.a||'x'}+\\cfrac{${v.b||'1'}}{${v.c||'1+'}\\cfrac{${v.d||'1'}}{${v.e||'3+\\frac{1}{2}'}}}`
+  },
+  nestedFrac:{
+    preview:'\\frac{\\frac{a}{b}}{\\frac{c}{d}}',
+    fields:[
+      {id:'a',label:'Top numerator',placeholder:'a'},{id:'b',label:'Top denominator',placeholder:'b'},
+      {id:'c',label:'Bottom numerator',placeholder:'c'},{id:'d',label:'Bottom denominator',placeholder:'d'}
+    ],
+    build:v=>`\\dfrac{\\dfrac{${v.a||'a'}}{${v.b||'b'}}}{\\dfrac{${v.c||'c'}}{${v.d||'d'}}}`
+  },
+  power:{
+    preview:'x^{n}',
+    fields:[
+      {id:'base',label:'Base',placeholder:'e.g. x or 2'},
+      {id:'exp',label:'Exponent',placeholder:'e.g. 2 or n'}
+    ],
+    build:v=>`${v.base||'x'}^{${v.exp||'n'}}`
+  },
+  nthRoot:{
+    preview:'\\sqrt[n]{x}',
+    fields:[
+      {id:'n',label:'Root index (n)',placeholder:'e.g. 3 for cube root'},
+      {id:'x',label:'Radicand',placeholder:'e.g. 8'}
+    ],
+    build:v=>`\\sqrt[${v.n||'n'}]{${v.x||'x'}}`
+  },
+  logBase:{
+    preview:'\\log_{10} x',
+    fields:[
+      {id:'base',label:'Base',placeholder:'e.g. 10 or 2'},
+      {id:'arg',label:'Argument',placeholder:'e.g. x or 100'}
+    ],
+    build:v=>`\\log_{${v.base||'10'}} ${v.arg||'x'}`
+  },
+  angleRatio:{
+    preview:'\\frac{\\angle BAD}{\\angle FCE}',
+    fields:[
+      {id:'a1',label:'Angle 1 label',placeholder:'e.g. BAD'},
+      {id:'a2',label:'Angle 2 label',placeholder:'e.g. FCE'}
+    ],
+    build:v=>`\\frac{\\angle ${v.a1||'BAD'}}{\\angle ${v.a2||'FCE'}}`
+  },
+  segLen:{
+    preview:'l(AB)',
+    fields:[
+      {id:'seg',label:'Segment (e.g. AB)',placeholder:'AB'}
+    ],
+    build:v=>`l(${v.seg||'AB'})`
+  },
+  sigma:{
+    preview:'\\sum_{i=1}^{n} i',
+    fields:[
+      {id:'var',label:'Index variable',placeholder:'i'},
+      {id:'from',label:'Lower limit',placeholder:'1'},
+      {id:'to',label:'Upper limit',placeholder:'n'},
+      {id:'expr',label:'Expression',placeholder:'i^2'}
+    ],
+    build:v=>`\\sum_{${v.var||'i'}=${v.from||'1'}}^{${v.to||'n'}} ${v.expr||'i'}`
+  },
+  apTerm:{
+    preview:'a+(n-1)d',
+    fields:[
+      {id:'a',label:'First term (a)',placeholder:'a'},
+      {id:'d',label:'Common diff (d)',placeholder:'d'}
+    ],
+    build:v=>`${v.a||'a'}+(n-1)${v.d||'d'}`
+  },
+  combination:{
+    preview:'\\binom{n}{r}',
+    fields:[
+      {id:'n',label:'n (total)',placeholder:'n'},
+      {id:'r',label:'r (choose)',placeholder:'r'},
+      {id:'type',label:'Type (C or P)',placeholder:'C'}
+    ],
+    build:v=>(v.type||'C').toUpperCase()==='P'
+      ? `\\frac{${v.n||'n'}!}{(${v.n||'n'}-${v.r||'r'})!}`
+      : `\\binom{${v.n||'n'}}{${v.r||'r'}}`
+  }
+};
+
+// Render VB card previews once KaTeX is loaded
+function initVBPreviews(){
+  Object.entries(VB_TEMPLATES).forEach(([key,tmpl])=>{
+    const el=document.getElementById('vbprev-'+key);
+    if(el) try{ katex.render(tmpl.preview, el, {displayMode:false,throwOnError:false}); }catch(e){}
+  });
+}
+
+let activeVB = null;
+function openVB(key){
+  activeVB = key;
+  const tmpl = VB_TEMPLATES[key];
+  const panel = document.getElementById('vbInputs');
+  panel.innerHTML = `<strong style="font-size:.8rem;color:#6366f1">${key.replace(/([A-Z])/g,' $1').trim()}</strong>`;
+  tmpl.fields.forEach(f=>{
+    const row = document.createElement('div');
+    row.className='vb-row';
+    row.innerHTML=`<label>${f.label}</label><input id="vbf_${f.id}" placeholder="${f.placeholder||''}" oninput="vbBuild()">`;
+    panel.appendChild(row);
+  });
+  const btn=document.createElement('button');
+  btn.className='vb-build-btn';btn.textContent='▶ Build & Preview';
+  btn.onclick=vbBuild;
+  panel.appendChild(btn);
+  panel.classList.add('open');
+  vbBuild();
+}
+
+function vbBuild(){
+  if(!activeVB) return;
+  const tmpl=VB_TEMPLATES[activeVB];
+  const vals={};
+  tmpl.fields.forEach(f=>{const el=document.getElementById('vbf_'+f.id);if(el)vals[f.id]=el.value.trim();});
+  const latex=tmpl.build(vals);
+  document.getElementById('mathLatexInp').value=latex;
+  updateMathPrev();
+}
+
+/* ════════════════════════════════════════════════════════════
+   OCR IMPORT  — Claude API (claude-sonnet-4-20250514)
+════════════════════════════════════════════════════════════ */
+let ocrImages = []; // [{file, dataUrl, base64, mime}]
+
+function openOCR(){
+  document.getElementById('ocrOverlay').classList.add('open');
+  const saved=sessionStorage.getItem('ocr_api_key');
+  if(saved) document.getElementById('ocrApiKey').value=saved;
+  ocrImages=[];
+  document.getElementById('ocrImgPreview').innerHTML='';
+  document.getElementById('ocrResults').innerHTML='';
+  updateOcrBtn();
+  // drag/drop
+  const dz=document.getElementById('ocrDropzone');
+  dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('dragover');},{passive:false});
+  dz.addEventListener('dragleave',()=>dz.classList.remove('dragover'));
+  dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('dragover');ocrHandleFiles(e.dataTransfer.files);});
+}
+function closeOCR(){ document.getElementById('ocrOverlay').classList.remove('open'); }
+function ocrSaveKey(){ sessionStorage.setItem('ocr_api_key',document.getElementById('ocrApiKey').value.trim()); }
+
+function updateOcrBtn(){
+  const btn=document.getElementById('ocrExtractBtn');
+  btn.disabled = !(ocrImages.length>0 && document.getElementById('ocrApiKey').value.trim());
+}
+
+function ocrHandleFiles(files){
+  Array.from(files).forEach(file=>{
+    if(!file.type.startsWith('image/')) return;
+    const reader=new FileReader();
+    reader.onload=e=>{
+      const dataUrl=e.target.result;
+      const base64=dataUrl.split(',')[1];
+      const mime=file.type;
+      ocrImages.push({file,dataUrl,base64,mime,name:file.name});
+      renderOcrThumbs();
+      updateOcrBtn();
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderOcrThumbs(){
+  const strip=document.getElementById('ocrImgPreview');
+  strip.innerHTML=ocrImages.map((img,i)=>`
+    <div class="ocr-img-thumb">
+      <img src="${img.dataUrl}" alt="${esc(img.name)}">
+      <button class="ocr-thumb-remove" onclick="ocrRemoveImg(${i})">✕</button>
+    </div>`).join('');
+}
+
+function ocrRemoveImg(i){ ocrImages.splice(i,1); renderOcrThumbs(); updateOcrBtn(); }
+
+async function ocrExtract(){
+  const apiKey=document.getElementById('ocrApiKey').value.trim();
+  if(!apiKey||!ocrImages.length) return;
+
+  const btn=document.getElementById('ocrExtractBtn');
+  const lbl=document.getElementById('ocrBtnLabel');
+  btn.disabled=true;
+  lbl.innerHTML='<span class="ocr-spinner"></span> Extracting…';
+
+  const resultsEl=document.getElementById('ocrResults');
+  resultsEl.innerHTML='';
+
+  try{
+    for(let idx=0;idx<ocrImages.length;idx++){
+      const img=ocrImages[idx];
+      const result=await ocrCallClaude(apiKey, img);
+      resultsEl.appendChild(buildOcrResultCard(result, img, idx));
+    }
+  } catch(err){
+    resultsEl.innerHTML=`<div style="color:#ef4444;padding:12px;background:#fef2f2;border-radius:10px;font-size:.85rem">❌ Error: ${esc(err.message)}</div>`;
+  }
+
+  btn.disabled=false;
+  lbl.textContent='🚀 Extract Text + LaTeX';
+  updateOcrBtn();
+}
+
+async function ocrCallClaude(apiKey, img){
+  const prompt=`You are a math OCR engine for competitive exam question papers.
+Analyze the image and extract ALL content as a JSON array of segments.
+Each segment is one of:
+  {"type":"text","value":"plain text here"}
+  {"type":"math","latex":"LaTeX expression here","display":false}   <- inline math
+  {"type":"math","latex":"LaTeX expression here","display":true}    <- standalone/display equation
+
+Rules:
+- Keep text segments SHORT — split at each math expression
+- For continued fractions use \\cfrac, for mixed numbers use e.g. 3\\frac{1}{3}
+- For angle ratios use \\frac{\\angle BAD}{\\angle FCE}
+- For segment lengths use l(AB) notation  
+- Do NOT wrap output in markdown/backticks — return raw JSON array only
+- Preserve the reading order exactly
+
+Respond ONLY with a valid JSON array. Example:
+[{"type":"text","value":"If "},{"type":"math","latex":"x","display":false},{"type":"text","value":" + "},{"type":"math","latex":"\\\\frac{1}{1+\\\\frac{1}{3+\\\\frac{1}{2}}}","display":false},{"type":"text","value":" = 1, then the value of x is"}]`;
+
+  const resp=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{
+      'Content-Type':'application/json',
+      'x-api-key':apiKey,
+      'anthropic-version':'2023-06-01',
+      'anthropic-dangerous-direct-browser-access':'true'
+    },
+    body:JSON.stringify({
+      model:'claude-opus-4-6',
+      max_tokens:2048,
+      messages:[{
+        role:'user',
+        content:[
+          {type:'image',source:{type:'base64',media_type:img.mime,data:img.base64}},
+          {type:'text',text:prompt}
+        ]
+      }]
+    })
+  });
+
+  if(!resp.ok){
+    const err=await resp.json().catch(()=>({}));
+    throw new Error(err.error?.message || `HTTP ${resp.status}`);
+  }
+
+  const data=await resp.json();
+  const raw=data.content?.[0]?.text||'[]';
+  // strip possible markdown fences
+  const clean=raw.replace(/^```[\w]*\n?/,'').replace(/\n?```$/,'').trim();
+  try{ return JSON.parse(clean); }
+  catch(e){ return [{type:'text',value:raw}]; }
+}
+
+function buildOcrResultCard(segments, img, idx){
+  const card=document.createElement('div');
+  card.className='ocr-result-item';
+
+  // Header
+  card.innerHTML=`<div class="ocr-result-header">
+    <img class="ocr-result-img" src="${img.dataUrl}" alt="">
+    <span class="ocr-result-label">📄 ${esc(img.name)} — ${segments.length} segment(s)</span>
+  </div>`;
+
+  const body=document.createElement('div');
+  body.className='ocr-result-body';
+
+  // Rendered segment strip — text + math inline side by side
+  const segStrip=document.createElement('div');
+  segStrip.className='ocr-segments';
+  segments.forEach(seg=>{
+    if(seg.type==='text'){
+      const sp=document.createElement('span');
+      sp.className='ocr-seg-text';
+      sp.textContent=seg.value;
+      segStrip.appendChild(sp);
+    } else if(seg.type==='math'){
+      const sp=document.createElement('span');
+      sp.className='ocr-seg-math';
+      try{ katex.render(seg.latex,sp,{displayMode:seg.display===true,throwOnError:false}); }
+      catch(e){ sp.textContent=seg.latex; }
+      segStrip.appendChild(sp);
+    }
+  });
+  body.appendChild(segStrip);
+
+  // "Send to field" buttons
+  const sendRow=document.createElement('div');
+  sendRow.className='ocr-send-row';
+  sendRow.innerHTML='<span class="ocr-send-label">Send to field →</span>';
+
+  const fieldLabels=[
+    ['question','Question'],['optA','Opt A'],['optB','Opt B'],
+    ['optC','Opt C'],['optD','Opt D'],['explanation','Explanation']
+  ];
+  fieldLabels.forEach(([fid,label])=>{
+    const btn=document.createElement('button');
+    btn.className='ocr-send-btn';
+    btn.textContent=label;
+    btn.onclick=()=>{
+      ocrSendToField(fid, segments);
+      btn.textContent='✓ Sent';
+      btn.classList.add('sent');
+      setTimeout(()=>{btn.textContent=label;btn.classList.remove('sent');},2000);
+    };
+    sendRow.appendChild(btn);
+  });
+  body.appendChild(sendRow);
+  card.appendChild(body);
+  return card;
+}
+
+function ocrSendToField(fieldId, segments){
+  // Build richContent nodes from OCR segments
+  // Group consecutive text+inline-math into one text node
+  richContent[fieldId]=[];
+  let currentHtml='';
+
+  const flushText=()=>{
+    if(currentHtml.trim()){
+      richContent[fieldId].push({type:'text',html:currentHtml});
+      currentHtml='';
+    }
+  };
+
+  segments.forEach(seg=>{
+    if(seg.type==='text'){
+      currentHtml += seg.value ? esc(seg.value) : '';
+    } else if(seg.type==='math'){
+      if(seg.display){
+        flushText();
+        richContent[fieldId].push({type:'math',latex:seg.latex,display:true});
+      } else {
+        // inline math — embed as math-atom HTML inside the text node
+        const atomSpan=`<span class="math-atom" contenteditable="false" data-latex="${seg.latex.replace(/"/g,'&quot;')}" title="${seg.latex}">`
+          + `<span style="pointer-events:none">${seg.latex}</span></span>`;
+        currentHtml += atomSpan;
+      }
+    }
+  });
+  flushText();
+
+  updateFieldPreview(fieldId);
+  showToast(`✅ OCR content sent to ${fieldId}!`,'#22c55e');
+
+  // If the editor is open for this field, refresh it
+  if(editorField===fieldId){
+    editorNodes=JSON.parse(JSON.stringify(richContent[fieldId]));
+    buildDoc();
+  }
+}
+
+/* ════════════════════════════════════════════════════════════
+   LATEX DOCUMENT IMPORTER
+   Parses full \documentclass LaTeX or bare LaTeX snippets
+   into richContent nodes — text and math side by side
+════════════════════════════════════════════════════════════ */
+let liCurrentField = null;
+let liCurrentFieldLabel = null;
+let liOpenedFrom = null; // 'editor' | 'field' | null
+let liSavedEditorRange = null; // cursor position when opened from editor
+
+function openLatexImporterFromEditor(){
+  liOpenedFrom = 'editor';
+  liSavedEditorRange = saveRange(); // save cursor before overlay steals focus
+  _openLatexImporterCore(editorField, editorField ? document.getElementById('reFieldBadge').textContent : null);
+}
+function openLatexImporterForField(fieldId, label){
+  liOpenedFrom = 'field';
+  _openLatexImporterCore(fieldId, label);
+}
+function openLatexImporter(){
+  liOpenedFrom = null;
+  _openLatexImporterCore(null, null);
+}
+function _openLatexImporterCore(fieldId, label){
+  liCurrentField = fieldId;
+  liCurrentFieldLabel = label;
+  document.getElementById('latexImportOverlay').classList.add('open');
+  document.getElementById('latexImportInput').value='';
+  document.getElementById('liRawModeToggle').checked=false;
+  document.getElementById('liInlineModeToggle').checked=true;
+  document.getElementById('latexImportPreview').innerHTML='<span style="color:#a0a6b1;font-size:.85rem">Preview will appear here…</span>';
+  document.getElementById('latexImportResult').innerHTML='';
+  const badge=document.getElementById('liFieldBadge');
+  const submitRow=document.getElementById('liCurrentFieldRow');
+  const lbl=document.getElementById('liSendCurrentLabel');
+  const hint=document.getElementById('liReturnHint');
+  const sendLabel=document.getElementById('liSendLabel');
+  if(fieldId){
+    badge.textContent=label; badge.style.display='inline-block';
+    submitRow.style.display='block';
+    // When opened from content editor: "Submit to Editor". When from field button: "Submit to Question" etc.
+    lbl.textContent=liOpenedFrom==='editor'?'Editor':label;
+    hint.textContent=liOpenedFrom==='editor'?'the Content Editor':label+' field';
+    sendLabel.textContent='Or also send to →';
+  } else {
+    badge.style.display='none'; submitRow.style.display='none';
+    sendLabel.textContent='Send to →';
+  }
+}
+function closeLatexImporter(){
+  document.getElementById('latexImportOverlay').classList.remove('open');
+}
+
+function stripLatexDocument(raw){
+  let s=raw;
+  s=s.replace(/\\documentclass(\[.*?\])?\{.*?\}/g,'');
+  s=s.replace(/\\usepackage(\[.*?\])?\{.*?\}/g,'');
+  s=s.replace(/\\setlength\{.*?\}\{.*?\}/g,'');
+  s=s.replace(/\\begin\{document\}/g,'');
+  s=s.replace(/\\end\{document\}/g,'');
+  s=s.replace(/\\maketitle/g,'');
+  s=s.replace(/\\title\{.*?\}/gs,'');
+  s=s.replace(/\\author\{.*?\}/gs,'');
+  s=s.replace(/\\date\{.*?\}/gs,'');
+  s=s.replace(/\\noindent/g,'');
+  s=s.replace(/\\par\b/g,'\n');
+  s=s.replace(/\\\\/g,'\n');
+  return s.trim();
+}
+
+function sanitizeForKatex(latex){
+  let s=latex;
+  const reps=[
+    [/\\dd(?![a-zA-Z])/g,'d'],
+    [/\\dv\{([^}]+)\}\{([^}]+)\}/g,'\\frac{d $1}{d $2}'],
+    [/\\pdv\{([^}]+)\}\{([^}]+)\}/g,'\\frac{\\partial $1}{\\partial $2}'],
+    [/\\qty\(([^)]+)\)/g,'\\left($1\\right)'],
+    [/\\qty\[([^\]]+)\]/g,'\\left[$1\\right]'],
+    [/\\qty\{([^}]+)\}/g,'\\left\\{$1\\right\\}'],
+    [/\\abs\{([^}]+)\}/g,'\\left|$1\\right|'],
+    [/\\norm\{([^}]+)\}/g,'\\left\\|$1\\right\\|'],
+    [/\\eval\|/g,'\\Big|'],
+    [/\\text\{(\s*)\}/g,''],
+    [/\\[hv]space\{[^}]*\}/g,'\\;'],
+    [/\\phantom\{[^}]*\}/g,''],
+    [/\\label\{[^}]*\}/g,''],
+    [/\\tag\{[^}]*\}/g,''],
+    [/\\nonumber/g,''],
+    [/\\(?:c?ref|eqref)\{[^}]*\}/g,'(\\cdot)'],
+    [/\\boldsymbol\{([^}]+)\}/g,'\\mathbf{$1}'],
+    [/\\bm\{([^}]+)\}/g,'\\mathbf{$1}'],
+  ];
+  reps.forEach(([r,sub])=>{ s=s.replace(r,sub); });
+  return s.trim();
+}
+
+function looksLikeRawMath(src){
+  const noDelimiters=!(/\$|\\\[|\\begin\{/.test(src));
+  const hasMath=/\\(?:frac|int|sum|partial|left|right|sqrt|mathbf|chi|mu|rho|alpha|beta|gamma|delta|sigma|omega|theta|lambda|nabla|infty|cdot|times|leq|geq|pm|in|subset|cup|cap|forall|exists|lim|prod|oint|iint|vec|hat|bar|tilde|dot|ddot|over|under|text|mathrm|mathbb|mathcal|operatorname)/.test(src);
+  return noDelimiters && (hasMath || /[=<>]/.test(src) && src.length<300);
+}
+
+function parseLatexToSegments(raw, forceRaw=false){
+  const src=stripLatexDocument(raw);
+  if(forceRaw||looksLikeRawMath(src)){
+    return [{type:'math',latex:sanitizeForKatex(src),display:true}];
+  }
+  const segments=[];
+  const re=/(\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\begin\{(equation\*?|align\*?|gather\*?|multline\*?|eqnarray\*?|cases|split)\}[\s\S]*?\\end\{\2\}|\$(?:[^$\\]|\\.)+?\$|\\\([\s\S]*?\\\))/g;
+  let lastIdx=0,m;
+  while((m=re.exec(src))!==null){
+    const tb=src.slice(lastIdx,m.index);
+    if(tb.trim()) segments.push({type:'text',value:tb});
+    const full=m[0];
+    let latex=full,display=false;
+    if(full.startsWith('$$')&&full.endsWith('$$')){latex=full.slice(2,-2).trim();display=true;}
+    else if(full.startsWith('\\[')&&full.endsWith('\\]')){latex=full.slice(2,-2).trim();display=true;}
+    else if(full.startsWith('\\begin{')){latex=full.trim();display=true;}
+    else if(full.startsWith('$')&&full.endsWith('$')){latex=full.slice(1,-1).trim();display=false;}
+    else if(full.startsWith('\\(')&&full.endsWith('\\)')){latex=full.slice(2,-2).trim();display=false;}
+    latex=sanitizeForKatex(latex);
+    segments.push({type:'math',latex,display});
+    lastIdx=m.index+full.length;
+  }
+  const tail=src.slice(lastIdx);
+  if(tail.trim()) segments.push({type:'text',value:tail});
+  if(!segments.some(s=>s.type==='math')&&src.trim()) return parseLatexToSegments(raw,true);
+  return segments;
+}
+
+function latexImportPreview(){
+  const raw=document.getElementById('latexImportInput').value;
+  const forceRaw=document.getElementById('liRawModeToggle').checked;
+  if(!raw.trim()){
+    document.getElementById('latexImportPreview').innerHTML='<span style="color:#a0a6b1;font-size:.85rem">Preview will appear here…</span>';
+    document.getElementById('latexImportResult').innerHTML='';
+    return;
+  }
+  const segments=parseLatexToSegments(raw,forceRaw);
+  const el=document.getElementById('latexImportPreview');
+  el.innerHTML='';
+  let ok=0,err=0;
+  segments.forEach(seg=>{
+    if(seg.type==='text'){
+      if(!seg.value.trim()) return;
+      const sp=document.createElement('span');
+      sp.className='ocr-seg-text'; sp.textContent=seg.value;
+      el.appendChild(sp);
+    } else {
+      const sp=document.createElement('span');
+      sp.className=seg.display?'li-display-math':'ocr-seg-math';
+      try{katex.render(seg.latex,sp,{displayMode:seg.display,throwOnError:true,strict:false});ok++;}
+      catch(e){
+        sp.innerHTML=`<span style="color:#ef4444;font-size:.78rem;background:#fef2f2;padding:2px 6px;border-radius:5px;display:block">⚠️ ${esc(e.message.replace(/KaTeX parse error: /,''))}</span><code style="font-size:.72rem;color:#818794;display:block;margin-top:2px;word-break:break-all">${esc(seg.latex.substring(0,120))}</code>`;
+        err++;
+      }
+      el.appendChild(sp);
+    }
+  });
+  const modeLabel=forceRaw?'<span style="background:#fef3c7;color:#b45309;padding:1px 6px;border-radius:4px;font-size:.68rem">Raw Mode</span>':'';
+  document.getElementById('latexImportResult').innerHTML=err>0
+    ?`<span style="font-size:.72rem;color:#ef4444">⚠️ ${err} failed — try Raw Math Mode</span>${modeLabel}`
+    :`<span style="font-size:.72rem;color:#22c55e">✅ ${ok} math · ${segments.filter(s=>s.type==='text').length} text</span>${modeLabel}`;
+}
+
+/* ── Convert segments to richContent nodes, math inline as atoms ── */
+function segmentsToNodes(segments, inline){
+  const nodes=[];
+  let curHtml='';
+  const flush=()=>{ if(curHtml.trim()||curHtml.includes('math-atom')){nodes.push({type:'text',html:curHtml});curHtml='';} };
+  segments.forEach(seg=>{
+    if(seg.type==='text'){
+      curHtml+=esc(seg.value||'');
+    } else if(seg.type==='math'){
+      if(seg.display&&!inline){
+        flush();
+        nodes.push({type:'math',latex:seg.latex,display:true});
+      } else {
+        // Inline math atom — renders beside text
+        curHtml+=`<span class="math-atom" contenteditable="false" data-latex="${seg.latex.replace(/"/g,'&quot;')}" title="${seg.latex}"><span style="pointer-events:none">${seg.latex}</span></span>`;
+      }
+    }
+  });
+  flush();
+  return nodes;
+}
+
+/* ── Submit: apply to where opened, return there ── */
+function latexImportSubmit(){
+  if(!liCurrentField){showToast('⚠️ No target field','#f59e0b');return;}
+  const raw=document.getElementById('latexImportInput').value;
+  if(!raw.trim()){showToast('⚠️ Nothing to import','#f59e0b');return;}
+  const forceRaw=document.getElementById('liRawModeToggle').checked;
+  const inline=document.getElementById('liInlineModeToggle').checked;
+  const segments=parseLatexToSegments(raw,forceRaw);
+
+  if(liOpenedFrom==='editor'){
+    // Apply into open editor at saved cursor position
+    flushDocToNodes();
+    if(inline){
+      restoreRange(liSavedEditorRange);
+      let target = getParagraphContainingRange(liSavedEditorRange);
+      if(!target){
+        const paras = document.querySelectorAll('#reDoc .doc-para-inner');
+        target = paras.length ? paras[paras.length-1] : null;
+      }
+      if(target){
+        segments.forEach(seg=>{
+          if(seg.type==='text'){ document.execCommand('insertText',false,seg.value); }
+          else if(seg.type==='math'){ insertMathAtom(target,seg.latex,false); }
+        });
+        flushDocToNodes(); buildDoc();
+      } else { _applySegmentsAsNewNodes(segments,inline); }
+    } else {
+      // Display mode: insert after the block that contained the cursor
+      flushDocToNodes();
+      const nodeIdx = getNodeIndexFromRange(liSavedEditorRange);
+      const insertIdx = nodeIdx !== null ? nodeIdx + 1 : editorNodes.length;
+      const newNodes = segmentsToNodes(segments, inline);
+      editorNodes.splice(insertIdx, 0, ...newNodes);
+      editorNodes.splice(insertIdx + newNodes.length, 0, {type:'text', html:''});
+      buildDoc();
+      if(editorField) richContent[editorField] = JSON.parse(JSON.stringify(editorNodes));
+    }
+    // Keep editor open, just close importer
+    closeLatexImporter();
+    showToast('✅ LaTeX applied to editor','#22c55e');
+  } else {
+    // Apply to field richContent directly, close importer
+    const existing=richContent[liCurrentField]||[];
+    if(inline&&existing.length){
+      // Merge into last text node
+      let lastText=[...existing].reverse().find(n=>n.type==='text');
+      if(!lastText){lastText={type:'text',html:''};existing.push(lastText);}
+      segments.forEach(seg=>{
+        if(seg.type==='text') lastText.html+=esc(seg.value||'');
+        else if(seg.type==='math') lastText.html+=`<span class="math-atom" contenteditable="false" data-latex="${seg.latex.replace(/"/g,'&quot;')}" title="${seg.latex}"><span style="pointer-events:none">${seg.latex}</span></span>`;
+      });
+      richContent[liCurrentField]=existing;
+    } else {
+      const newNodes=segmentsToNodes(segments,inline);
+      richContent[liCurrentField]=[...existing,...newNodes];
+    }
+    updateFieldPreview(liCurrentField);
+    // If editor is open for this field, sync it
+    if(editorField===liCurrentField){editorNodes=JSON.parse(JSON.stringify(richContent[liCurrentField]));buildDoc();}
+    closeLatexImporter();
+    showToast(`✅ Applied to ${liCurrentFieldLabel}`,'#22c55e');
+  }
+}
+
+function _applySegmentsAsNewNodes(segments,inline){
+  const newNodes=segmentsToNodes(segments,inline);
+  newNodes.forEach(n=>editorNodes.push(n));
+  editorNodes.push({type:'text',html:''});
+  buildDoc();
+  if(editorField) richContent[editorField]=JSON.parse(JSON.stringify(editorNodes));
+}
+
+function latexImportSendToField(fieldId){
+  const raw=document.getElementById('latexImportInput').value;
+  if(!raw.trim()){showToast('⚠️ Nothing to import','#f59e0b');return;}
+  const forceRaw=document.getElementById('liRawModeToggle').checked;
+  const inline=document.getElementById('liInlineModeToggle').checked;
+  const segments=parseLatexToSegments(raw,forceRaw);
+  const newNodes=segmentsToNodes(segments,inline);
+  richContent[fieldId]=[...(richContent[fieldId]||[]),...newNodes];
+  updateFieldPreview(fieldId);
+  if(editorField===fieldId){editorNodes=JSON.parse(JSON.stringify(richContent[fieldId]));buildDoc();}
+  showToast(`✅ Sent to ${fieldId}`,'#22c55e');
+  document.querySelectorAll('.li-send-btn').forEach(b=>{
+    if(b.dataset.field===fieldId){b.textContent='✓ Sent';b.classList.add('sent');
+      setTimeout(()=>{b.textContent=b.dataset.label;b.classList.remove('sent');},2000);}
+  });
+}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  // Category lock
+  const ci=document.getElementById('examCategory');
+  ci.addEventListener('blur',()=>{if(ci.value.trim())lockCategory();});
+  ci.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();lockCategory();}});
+
+  // Close overlay on backdrop click
+  document.getElementById('reOverlay').addEventListener('click',e=>{
+    if(e.target===document.getElementById('reOverlay'))closeEditor();
+  });
+  document.getElementById('latexImportOverlay').addEventListener('click',e=>{
+    if(e.target===document.getElementById('latexImportOverlay'))closeLatexImporter();
+  });
+  document.getElementById('ocrOverlay').addEventListener('click',e=>{
+    if(e.target===document.getElementById('ocrOverlay'))closeOCR();
+  });
+
+  // Math popup: Enter to insert
+  document.getElementById('mathLatexInp').addEventListener('keydown',e=>{
+    if(e.key==='Enter'){e.preventDefault();commitMath();}
+  });
+  // Math display mode toggle
+  document.getElementById('mathDisplayMode').addEventListener('change',updateMathPrev);
+
+  // Symbol buttons (delegated)
+  document.getElementById('mathPopup').addEventListener('click',e=>{
+    const btn=e.target.closest('.sym[data-l]');
+    if(!btn)return;
+    const inp=document.getElementById('mathLatexInp');
+    const s=inp.selectionStart;
+    inp.value=inp.value.substring(0,s)+btn.dataset.l+inp.value.substring(inp.selectionEnd);
+    inp.selectionStart=inp.selectionEnd=s+btn.dataset.l.length;
+    updateMathPrev();inp.focus();
+  });
+
+  // Ionic bridge
+  try{
+    if(window.parent&&window.parent!==window)window.parent.postMessage({source:'quizEditor',type:'ready'},'*');
+    if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({source:'quizEditor',type:'ready'}));
+  }catch(e){}
+
+  // init VB card previews
+  try{ initVBPreviews(); }catch(e){}
+});
+</script>
+</body>
+</html>
